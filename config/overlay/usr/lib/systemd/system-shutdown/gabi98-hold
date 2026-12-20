@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keep the shutdown/restart splash visible for a moment before power-off.
+case "$1" in poweroff|reboot) sleep 4;; esac

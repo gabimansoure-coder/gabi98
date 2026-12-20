@@ -1,0 +1,14 @@
+{
+  "policies": {
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "DisableAppUpdate": true,
+    "DisableTelemetry": true,
+    "Homepage": {
+      "URL": "file:///usr/share/gabi98/help/index.html",
+      "StartPage": "homepage"
+    },
+    "DisplayBookmarksToolbar": "never",
+    "NoDefaultBookmarks": true
+  }
+}

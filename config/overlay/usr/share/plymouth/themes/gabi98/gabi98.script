@@ -1,0 +1,60 @@
+# Gabi98 boot/shutdown screen.
+# Based on the Chicago95 Plymouth script, GPL-3.0+
+# (https://github.com/grassmunk/Chicago95, commit 5da19b8). Images are our own.
+
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+# Black background behind the letterboxed 4:3 images.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+# Fit a 640x480 image into the screen keeping 4:3; returns a sprite centred.
+fun fit_image (file)
+  {
+    local.img = Image(file);
+    local.scale = Math.Min(screen_width / img.GetWidth(), screen_height / img.GetHeight());
+    local.w = Math.Int(img.GetWidth() * scale);
+    local.h = Math.Int(img.GetHeight() * scale);
+    local.s = Sprite(img.Scale(w, h));
+    s.SetPosition((screen_width - w) / 2, (screen_height - h) / 2, 1);
+    return s;
+  }
+
+mode = Plymouth.GetMode();
+
+if (mode == "shutdown")
+  {
+    main_sprite = fit_image("shutdown.png");
+    Plymouth.SetRefreshRate(0);
+  }
+else if (mode == "reboot")
+  {
+    main_sprite = fit_image("restart.png");
+    Plymouth.SetRefreshRate(0);
+  }
+else
+  {
+    main_sprite = fit_image("logo.png");
+
+    # Scrolling gradient bar along the bottom edge. The source image is twice
+    # as wide as the period, so scrolling by one period wraps seamlessly.
+    bar_image = Image("bar.png");
+    bar_sprite = Sprite(bar_image.Scale(screen_width * 2, 16));
+    bar_x = 0;
+    bar_sprite.SetPosition(bar_x, screen_height - 16, 2);
+    Plymouth.SetRefreshRate(20);
+  }
+
+fun refresh_callback ()
+  {
+    if (mode != "shutdown" && mode != "reboot")
+      {
+        bar_x = bar_x - 4;
+        if (bar_x <= -screen_width)
+          bar_x = 0;
+        bar_sprite.SetX(bar_x);
+      }
+  }
+
+Plymouth.SetRefreshFunction(refresh_callback);

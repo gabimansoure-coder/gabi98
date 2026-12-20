@@ -1,0 +1,13 @@
+[Unit]
+Description=Gabi98 first boot
+ConditionPathExists=!/var/lib/gabi98/firstboot-done
+After=local-fs.target
+Before=lightdm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gabi98-firstboot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

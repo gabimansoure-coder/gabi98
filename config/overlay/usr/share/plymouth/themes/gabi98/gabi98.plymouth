@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Gabi98
+Description=Gabi98 boot screen
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/gabi98
+ScriptFile=/usr/share/plymouth/themes/gabi98/gabi98.script

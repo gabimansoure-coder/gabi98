@@ -19,9 +19,10 @@ jobs:
         run: python3 tests/lint.py
       - name: Unit tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Script tests
+        run: bash tests/test_scripts.sh
       - name: Shellcheck
-        # TODO: make strict (drop "|| true") once Task 3 adds the first script
-        run: shellcheck build/*.sh tests/*.sh tools/*.sh || true
+        run: shellcheck build/*.sh tests/*.sh config/overlay/etc/NetworkManager/dispatcher.d/90-gabi98-unbind-mac config/overlay/usr/lib/systemd/system-shutdown/gabi98-hold
 
   build:
     needs: lint

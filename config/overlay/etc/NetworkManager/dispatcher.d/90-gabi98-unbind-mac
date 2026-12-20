@@ -1,0 +1,8 @@
+#!/bin/sh
+# Saved Wi-Fi profiles must not stay bound to the first laptop's MAC or
+# interface name, or they would never connect on another machine.
+[ "$2" = "up" ] || exit 0
+[ -n "$CONNECTION_UUID" ] || exit 0
+type=$(nmcli -g connection.type connection show "$CONNECTION_UUID")
+[ "$type" = "802-11-wireless" ] || exit 0
+nmcli connection modify "$CONNECTION_UUID" 802-11-wireless.mac-address "" connection.interface-name ""

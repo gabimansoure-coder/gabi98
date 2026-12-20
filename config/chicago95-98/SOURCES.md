@@ -65,3 +65,24 @@ Deleted after install (or never installed); replaced by generated assets or left
 | `Theme/Chicago95/misc/*` | **removed** |
 | `gtk-3.24/assets/branding_w95*.png` | **removed** |
 | `gtk-3.22/assets/branding_w95*.png` | **removed** |
+| `Theme/Chicago95/gtk-3.0/gtk-scrolledwindows.css` | renamed to `gtk-scrolled.css` (name contained a forbidden word), `@import` in `gtk.css` updated |
+| `gtk-3.0/assets/branding_*.png` (all stock banners) | **removed**, replaced by `branding_98.png` |
+| Icons whose names match the forbidden pattern, and icon links left dangling by that | **removed** |
+
+## Patches
+
+| File | Purpose |
+|---|---|
+| `patches/01-gtk-viewports-margin.patch` | drops the negative `margin-bottom` in `.view header button label` (Chicago95 issue #394 on XFCE 4.20) |
+| `patches/02-whisker-branding.patch` | Whisker menu side banner uses `branding_98.png` (`gtk-3.22` and `gtk-3.24` are links to `gtk-3.0`) |
+
+## Derived at install time
+
+Made by `build/install-chicago95.sh`; none of these are stored in the repository.
+
+| Item | How |
+|---|---|
+| `distributor-logo.*`, `start-here.*`, `xfdesktop-menu.*` in every `Chicago95*` icon theme | scaled copies of `icons/gabi98-logo-48.png`, same file names (SVG files wrap a 48 px PNG) |
+| Icon aliases (`ICON_ALIASES` table in the script) | relative symlinks to the closest Chicago95 icon, only where the name is absent |
+| `images_chicago95.zip` | LibreOffice icon set zipped from `Extras/libreoffice-chicago95-iconset/Chicago95-theme/iconsets/c95` |
+| `usr/share/gabi98/CHICAGO95_COMMIT` | the pinned commit SHA |

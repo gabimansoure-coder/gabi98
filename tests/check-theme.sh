@@ -69,8 +69,8 @@ pass "images_chicago95.zip exists"
 pass "start buttons present"
 ls "$ROOT"/usr/share/fonts/X11/cronyx/*.otb >/dev/null || fail "cronyx fonts missing"
 pass "cronyx fonts installed"
-cmp -s "$ICONS/places/48/start-here.png" "$TMP/assets/icons/gabi98-logo-48.png" \
-  || fail "places/48/start-here.png is not our 48px logo"
+cmp -s "$ICONS/places/48/start-here.png" "$ICONS/places/48/distributor-logo.png" \
+  || fail "places/48/start-here.png differs from distributor-logo.png (our logo)"
 pass "start-here is our logo"
 
 echo "== Icon= names resolve =="

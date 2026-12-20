@@ -13,7 +13,6 @@ export PATH=$PATH:/usr/sbin:/sbin
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 OVMF_DIR=${GABI98_OVMF_DIR:-/usr/share/OVMF}
-CRASH_SETTLE=40      # seconds between READY and the hard power-off (dirty pages reach the disk)
 SHUTDOWN_LIMIT=60    # seconds QEMU may take to exit after system_powerdown
 RESIZE_MIN_MB=14000
 
@@ -257,12 +256,7 @@ do_shutdown() {
 
 # do_crash: hard power-off after READY, then the same stick must boot again with /home intact.
 do_crash() {
-  local el i
-  el=$(( $(now) - BOOT_T0 ))
-  if [ "$el" -lt $(( READY_AT + CRASH_SETTLE )) ]; then
-    log "letting the system run ${CRASH_SETTLE}s past READY before pulling the plug"
-    sleep $(( READY_AT + CRASH_SETTLE - el ))
-  fi
+  local i
   [ "$BOOT_COUNT" = 1 ] || die "first boot reported BOOT_COUNT=$BOOT_COUNT, expected 1"
   log "quit (hard power-off)"
   monitor_cmd quit || true

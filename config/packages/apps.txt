@@ -1,0 +1,11 @@
+firefox-esr
+libreoffice-writer
+libreoffice-calc
+libreoffice-gtk3
+mtpaint
+galculator
+gnome-mines
+aisleriot
+vlc
+thunderbird
+file-roller

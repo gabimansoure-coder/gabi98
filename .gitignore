@@ -1,0 +1,6 @@
+*.img
+*.img.xz
+*.qcow2
+work/
+__pycache__/
+.DS_Store

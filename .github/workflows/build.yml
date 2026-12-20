@@ -1,0 +1,34 @@
+name: build
+
+on: [push, workflow_dispatch]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lint tools
+        run: sudo apt-get update && sudo apt-get install -y shellcheck desktop-file-utils libxml2-utils python3-pil
+      - name: Download trixie package index
+        run: |
+          mkdir -p ~/.cache/gabi98
+          for c in main contrib non-free-firmware; do
+            curl -sSfL "https://deb.debian.org/debian/dists/trixie/$c/binary-amd64/Packages.xz" | xz -dc
+          done > ~/.cache/gabi98/Packages-trixie.txt
+      - name: Lint
+        run: python3 tests/lint.py
+      - name: Shellcheck
+        # TODO: make strict (drop "|| true") once Task 3 adds the first script
+        run: shellcheck build/*.sh tests/*.sh tools/*.sh || true
+
+  build:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo TODO
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo TODO

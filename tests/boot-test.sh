@@ -17,11 +17,28 @@ CRASH_SETTLE=40      # seconds between READY and the hard power-off (dirty pages
 SHUTDOWN_LIMIT=60    # seconds QEMU may take to exit after system_powerdown
 RESIZE_MIN_MB=14000
 
-IMG= MODE= OUT= CRASH=0 RESIZE=0
-DISK= ACCEL= TIMEOUT=
-QEMU_PID= BOOT_T0=0 SERIAL= PREFIX=shot- READY_AT=
-READY_SECONDS= READY_SECONDS_BOOT2= HOME_SIZE_MB= MOUNTED_NONUSB= SCALE= BOOT_COUNT=
-SHUTDOWN_SECONDS= RESULT=FAIL REASON=
+IMG=''
+MODE=''
+OUT=''
+CRASH=0
+RESIZE=0
+DISK=''
+ACCEL=''
+TIMEOUT=''
+QEMU_PID=''
+BOOT_T0=0
+SERIAL=''
+PREFIX='shot-'
+READY_AT=''
+READY_SECONDS=''
+READY_SECONDS_BOOT2=''
+HOME_SIZE_MB=''
+MOUNTED_NONUSB=''
+SCALE=''
+BOOT_COUNT=''
+SHUTDOWN_SECONDS=''
+RESULT=FAIL
+REASON=''
 COMMON=() MODEARGS=()
 
 log() { printf '[%s] %s\n' "$(date +%T)" "$*"; }
@@ -80,17 +97,17 @@ qemu_args_common() {
     -monitor "unix:$OUT/mon.sock,server,nowait"
     -device qemu-xhci
     -drive "if=none,id=stick,format=qcow2,file=$DISK"
-    -device usb-storage,drive=stick,bootindex=0
-    -netdev user,id=n0 -device e1000,netdev=n0
+    -device "usb-storage,drive=stick,bootindex=0"
+    -netdev "user,id=n0" -device "e1000,netdev=n0"
     -drive "if=none,id=host,format=raw,file=$OUT/hostdisk.img"
-    -device virtio-blk-pci,drive=host)
+    -device "virtio-blk-pci,drive=host")
 }
 
 qemu_args_mode() {
   case "$MODE" in
     uefi-sb)
-      MODEARGS=(-machine q35,smm=on -m 3072
-        -global driver=cfi.pflash01,property=secure,value=on
+      MODEARGS=(-machine "q35,smm=on" -m 3072
+        -global "driver=cfi.pflash01,property=secure,value=on"
         -drive "if=pflash,format=raw,readonly=on,file=$OVMF_DIR/OVMF_CODE_4M.ms.fd"
         -drive "if=pflash,format=raw,file=$OUT/vars.fd") ;;
     uefi)
@@ -254,7 +271,7 @@ do_crash() {
   qemu_alive && die "QEMU did not quit"
   wait "$QEMU_PID" 2>/dev/null || true
   QEMU_PID=
-  PREFIX=shot-boot2-
+  PREFIX='shot-boot2-'
   start_qemu serial-boot2.log
   wait_ready
   READY_SECONDS_BOOT2=$READY_AT

@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install lint tools
-        run: sudo apt-get update && sudo apt-get install -y shellcheck desktop-file-utils libxml2-utils python3-pil python3-arabic-reshaper python3-bidi fonts-noto-core
+        run: sudo apt-get update && sudo apt-get install -y shellcheck desktop-file-utils libxml2-utils python3-pil python3-arabic-reshaper python3-bidi fonts-noto-core make git zip
       - name: Download trixie package index
         run: |
           mkdir -p ~/.cache/gabi98
@@ -23,6 +23,8 @@ jobs:
         run: bash tests/test_scripts.sh
       - name: Shellcheck
         run: shellcheck build/*.sh tests/*.sh config/overlay/etc/NetworkManager/dispatcher.d/90-gabi98-unbind-mac config/overlay/usr/lib/systemd/system-shutdown/gabi98-hold config/overlay/usr/local/bin/gabi98-* config/overlay/etc/skel/.bashrc.d/dosprompt.sh
+      - name: Chicago95 theme check
+        run: bash tests/check-theme.sh
 
   build:
     needs: lint

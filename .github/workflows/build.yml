@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install lint tools
-        run: sudo apt-get update && sudo apt-get install -y shellcheck desktop-file-utils libxml2-utils python3-pil
+        run: sudo apt-get update && sudo apt-get install -y shellcheck desktop-file-utils libxml2-utils python3-pil python3-arabic-reshaper python3-bidi fonts-noto-core
       - name: Download trixie package index
         run: |
           mkdir -p ~/.cache/gabi98
@@ -17,6 +17,8 @@ jobs:
           done > ~/.cache/gabi98/Packages-trixie.txt
       - name: Lint
         run: python3 tests/lint.py
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Shellcheck
         # TODO: make strict (drop "|| true") once Task 3 adds the first script
         run: shellcheck build/*.sh tests/*.sh tools/*.sh || true

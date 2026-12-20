@@ -29,8 +29,35 @@ jobs:
   build:
     needs: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
     steps:
-      - run: echo TODO
+      - uses: actions/checkout@v4
+      - name: Prepare output directory
+        run: sudo mkdir -p /mnt/gabi98 && sudo chown runner /mnt/gabi98
+      - name: Build image
+        run: |
+          docker run --rm --privileged -v "$PWD":/src -v /mnt/gabi98:/out -w /src debian:trixie \
+            bash -c 'apt-get update && apt-get install -y mmdebstrap gdisk dosfstools e2fsprogs xz-utils python3 python3-pil python3-arabic-reshaper python3-bidi fonts-noto-core make git zip patch file util-linux && bash build/build-image.sh /out'
+      - name: Manifest summary
+        run: |
+          ls -l /mnt/gabi98
+          wc -l /mnt/gabi98/manifest.txt
+          grep -c '^ii' /mnt/gabi98/manifest.txt
+      - name: Check image
+        run: |
+          sudo apt-get update && sudo apt-get install -y gdisk util-linux file
+          xz -dk -T0 /mnt/gabi98/*.img.xz
+          sudo bash tests/check-image.sh /mnt/gabi98/*.img
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gabi98-image
+          path: |
+            /mnt/gabi98/*.img.xz*
+            /mnt/gabi98/manifest.txt
+          retention-days: 30
+          compression-level: 0
 
   test:
     needs: build

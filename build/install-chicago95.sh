@@ -28,10 +28,19 @@ fetch_chicago95() {
   [ "$(git -C "$dir" rev-parse HEAD)" = "$PINNED" ] || die "checkout is not $PINNED"
 }
 
-# Run only the four allowed Makefile targets, then copy the Cronyx bitmap fonts.
+# Run only the allowed Makefile targets, copy the cursors, then the Cronyx bitmap fonts.
+# install_cursors is not usable at the pinned commit: the Makefile looks for
+# "Cursors/Chicago95 Animated Hourglass Cursors" (spaces) but the tree has underscores.
+# So the cursor themes are copied directly, exactly what that target does.
 install_subset() {
-  local src=$1 dest=$2
-  make -C "$src" DESTDIR="$dest" prefix=/usr install_cursors install_fonts install_gtk_theme install_icons
+  local src=$1 dest=$2 d
+  make -C "$src" DESTDIR="$dest" prefix=/usr install_fonts install_gtk_theme install_icons
+  install -dm0755 "$dest/usr/share/icons"
+  for d in "$src"/Cursors/*/; do
+    cp -pr "${d%/}" "$dest/usr/share/icons/"
+  done
+  [ -d "$dest/usr/share/icons/Chicago95_Cursor_White" ] || die "cursor theme Chicago95_Cursor_White missing"
+  find "$dest"/usr/share/icons/Chicago95_* ! -type d -exec chmod 0644 {} +
   install -dm0755 "$dest/usr/share/fonts/X11/cronyx"
   install -m0644 -t "$dest/usr/share/fonts/X11/cronyx" "$src"/Fonts/bitmap/cronyx-cyrillic/*.otb
 }

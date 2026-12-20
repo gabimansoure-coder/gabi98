@@ -48,7 +48,7 @@ Installed only through the Makefile targets `install_cursors install_fonts insta
 |---|---|---|
 | GTK 2/3 theme and xfwm4 theme `Chicago95` (title XPMs replaced by the generated ones above) | GPL-3.0+ (theme) / MIT (parts), Chicago95 commit `5da19b8b1e2a886ebf6628403023d5fac3acc3ee` |
 | Icon theme `Chicago95` | GPL-3.0+ (theme) / MIT (parts), Chicago95 commit `5da19b8b1e2a886ebf6628403023d5fac3acc3ee` |
-| Cursor themes `Chicago95_Cursor_*` | GPL-3.0+ (theme) / MIT (parts), Chicago95 commit `5da19b8b1e2a886ebf6628403023d5fac3acc3ee` |
+| Cursor themes `Chicago95_*` (copied directly: the Makefile target `install_cursors` looks for directory names with spaces that the pinned tree does not have) | GPL-3.0+ (theme) / MIT (parts), Chicago95 commit `5da19b8b1e2a886ebf6628403023d5fac3acc3ee` |
 | Cronyx Helvetica OTB bitmap fonts | GPL-3.0+ (theme) / MIT (parts), Chicago95 commit `5da19b8b1e2a886ebf6628403023d5fac3acc3ee` |
 | VGA TTF fonts | GPL-3.0+ (theme) / MIT (parts), Chicago95 commit `5da19b8b1e2a886ebf6628403023d5fac3acc3ee` |
 

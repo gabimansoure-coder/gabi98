@@ -50,6 +50,9 @@ block=$(awk '/\.view header button label[ ,{]/{f=1} f{print} f&&/}/{exit}' "$THE
 if grep -q 'margin-bottom: -' <<<"$block"; then fail "negative margin-bottom still in gtk-viewports.css"; fi
 pass "no negative margin-bottom in .view header button label"
 
+[ -f "$ROOT/usr/share/icons/Chicago95_Cursor_White/index.theme" ] || fail "cursor theme Chicago95_Cursor_White missing"
+pass "cursor theme installed"
+
 echo "== titles, commit marker, LibreOffice =="
 grep -qi '#1084D0' "$THEME/xfwm4/title-3-active.xpm" || fail "title-3-active.xpm lacks #1084D0"
 pass "title-3-active.xpm has #1084D0"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=My Documents
+Exec=sh -c "mkdir -p ~/Documents; exec thunar ~/Documents"
+Icon=folder-documents
+Terminal=false
+StartupNotify=false

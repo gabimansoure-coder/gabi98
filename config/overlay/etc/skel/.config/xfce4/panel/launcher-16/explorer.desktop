@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Windows Explorer
+Comment=Browse files and folders
+Exec=thunar
+Icon=org.xfce.thunar
+StartupNotify=true
+Terminal=false
+Categories=System;FileTools;FileManager;

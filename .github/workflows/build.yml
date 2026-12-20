@@ -22,7 +22,7 @@ jobs:
       - name: Script tests
         run: bash tests/test_scripts.sh
       - name: Shellcheck
-        run: shellcheck build/*.sh tests/*.sh config/overlay/etc/NetworkManager/dispatcher.d/90-gabi98-unbind-mac config/overlay/usr/lib/systemd/system-shutdown/gabi98-hold
+        run: shellcheck build/*.sh tests/*.sh config/overlay/etc/NetworkManager/dispatcher.d/90-gabi98-unbind-mac config/overlay/usr/lib/systemd/system-shutdown/gabi98-hold config/overlay/usr/local/bin/gabi98-* config/overlay/etc/skel/.bashrc.d/dosprompt.sh
 
   build:
     needs: lint

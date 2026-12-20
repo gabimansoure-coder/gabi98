@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Gabi98 display scale
+Exec=/usr/local/bin/gabi98-hidpi
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

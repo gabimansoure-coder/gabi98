@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Find
+GenericName=File search
+Comment=Search the file system
+Keywords=files;find;locate;lookup;search;
+Categories=GNOME;GTK;Utility;
+Exec=catfish %f
+Icon=system-search
+Terminal=false
+Type=Application
+MimeType=inode/directory;
+StartupWMClass=catfish

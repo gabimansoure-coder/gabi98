@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Notepad
+Version=1.0
+Comment=Simple Text Editor
+GenericName=Text Editor
+Exec=mousepad %U
+Icon=org.xfce.mousepad
+Terminal=false
+StartupNotify=true
+Type=Application
+Categories=Utility;TextEditor;GTK;
+MimeType=text/plain;application/x-zerosize;
+Keywords=Edit;Text;Simple;XFCE;Lightweight;Fast;

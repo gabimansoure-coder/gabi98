@@ -1,0 +1,2 @@
+# Disable overlay scrollbars: classic scrollbars stay visible.
+export GTK_OVERLAY_SCROLLING=0

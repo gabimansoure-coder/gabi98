@@ -1,0 +1,64 @@
+#!/bin/bash
+# Report that the desktop is up: facts for the automated boot test, one KEY=value per line.
+# Written to /tmp/gabi98-ready and, when the machine has a serial port, to /dev/ttyS0 as well.
+
+home_dir=${HOME:-/home/gabi}
+
+# Boot counter.
+count_file=$home_dir/.gabi98-boot-count
+count=0
+if [ -r "$count_file" ]; then
+  read -r count < "$count_file" 2>/dev/null
+fi
+case "$count" in
+  '' | *[!0-9]*) count=0 ;;
+esac
+count=$((count + 1))
+{ echo "$count" > "$count_file"; } 2>/dev/null
+
+# Free + used space on /home, in MB.
+home_mb=$(df -P -m /home 2>/dev/null | awk 'NR == 2 { print $3 + $4 }')
+case "$home_mb" in
+  '' | *[!0-9]*) home_mb=0 ;;
+esac
+
+# Mounted block devices that are neither the stick's own mounts nor on the USB bus.
+nonusb=0
+if command -v findmnt >/dev/null 2>&1 && command -v udevadm >/dev/null 2>&1; then
+  seen=" "
+  while read -r source target; do
+    case "$source" in
+      /dev/*) ;;
+      *) continue ;;
+    esac
+    case "$target" in
+      / | /home | /boot/efi) continue ;;
+    esac
+    case "$seen" in
+      *" $source "*) continue ;;
+    esac
+    seen="$seen$source "
+    if ! udevadm info -q property -n "$source" 2>/dev/null | grep -q '^ID_BUS=usb$'; then
+      nonusb=$((nonusb + 1))
+    fi
+  done < <(findmnt -rn -o SOURCE,TARGET 2>/dev/null)
+fi
+
+# UI scale chosen by gabi98-hidpi.
+scale=1
+if command -v xfconf-query >/dev/null 2>&1; then
+  scale=$(xfconf-query -c xsettings -p /Gdk/WindowScalingFactor 2>/dev/null)
+fi
+case "$scale" in
+  1 | 2) ;;
+  *) scale=1 ;;
+esac
+
+report=$(printf 'DESKTOP_READY\nHOME_SIZE_MB=%s\nMOUNTED_NONUSB=%s\nSCALE=%s\nBOOT_COUNT=%s\n' \
+  "$home_mb" "$nonusb" "$scale" "$count")
+
+printf '%s\n' "$report" > /tmp/gabi98-ready
+if [ -e /dev/ttyS0 ]; then
+  printf '%s\n' "$report" | sudo -n tee -a /dev/ttyS0 > /dev/null 2>&1
+fi
+exit 0

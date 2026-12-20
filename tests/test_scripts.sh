@@ -75,6 +75,21 @@ else
   fail "firstboot nvme dry-run"; echo "$OUT"
 fi
 
+# ---- (c) gabi98-hidpi picks scale from the primary width ----
+HIDPI="$ROOT/config/overlay/usr/local/bin/gabi98-hidpi"
+if OUT=$(GABI98_FAKE_WIDTH=2560 GABI98_DRYRUN=1 bash "$HIDPI" 2>&1); then
+  assert_contains "$OUT" "/Gdk/WindowScalingFactor -n -t int -s 2" "hidpi 2560 wide uses scale 2"
+  assert_contains "$OUT" "/Xft/DPI -n -t int -s 192" "hidpi 2560 wide uses 192 dpi"
+else
+  fail "hidpi 2560 dry-run exits 0"; echo "$OUT"
+fi
+if OUT=$(GABI98_FAKE_WIDTH=1366 GABI98_DRYRUN=1 bash "$HIDPI" 2>&1); then
+  assert_contains "$OUT" "/Gdk/WindowScalingFactor -n -t int -s 1" "hidpi 1366 wide uses scale 1"
+  assert_contains "$OUT" "/Xft/DPI -n -t int -s 96" "hidpi 1366 wide uses 96 dpi"
+else
+  fail "hidpi 1366 dry-run exits 0"; echo "$OUT"
+fi
+
 if [ "$FAILS" -ne 0 ]; then
   echo "$FAILS test(s) failed"
   exit 1

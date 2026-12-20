@@ -1,0 +1,8 @@
+mode:		random
+selected:	-1
+timeout:	0:10:00
+cycle:		0:10:00
+lock:		False
+programs:								\
+				pipes -root				\n\
+				maze -root				\n

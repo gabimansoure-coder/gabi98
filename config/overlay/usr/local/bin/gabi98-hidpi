@@ -1,0 +1,42 @@
+#!/bin/bash
+# Choose the UI scale from the primary monitor width: 2560 px or more gets scale 2 / 192 dpi.
+# GABI98_FAKE_WIDTH skips xrandr (tests); GABI98_DRYRUN=1 prints the commands instead of running them.
+
+width=${GABI98_FAKE_WIDTH:-}
+if [ -z "$width" ] && command -v xrandr >/dev/null 2>&1; then
+  width=$(xrandr --current 2>/dev/null | awk '
+    / connected/ {
+      for (i = 1; i <= NF; i++) {
+        if ($i ~ /^[0-9]+x[0-9]+\+/) {
+          split($i, g, "x")
+          if ($0 ~ / connected primary /) { primary = g[1]; exit }
+          if (first == "") first = g[1]
+        }
+      }
+    }
+    END { print (primary != "" ? primary : first) }')
+fi
+
+case "$width" in
+  '' | *[!0-9]*) width=1024 ;;
+esac
+
+if [ "$width" -ge 2560 ]; then
+  scale=2
+  dpi=192
+else
+  scale=1
+  dpi=96
+fi
+
+run() {
+  if [ "${GABI98_DRYRUN:-}" = 1 ]; then
+    echo "$*"
+  elif command -v "$1" >/dev/null 2>&1; then
+    "$@"
+  fi
+}
+
+run xfconf-query -c xsettings -p /Gdk/WindowScalingFactor -n -t int -s "$scale"
+run xfconf-query -c xsettings -p /Xft/DPI -n -t int -s "$dpi"
+exit 0

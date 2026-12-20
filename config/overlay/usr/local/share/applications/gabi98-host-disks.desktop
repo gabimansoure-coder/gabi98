@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Host Disks
+Comment=Open the disks of the computer this stick is plugged into (read only)
+Exec=/usr/local/bin/gabi98-host-disks
+Icon=drive-harddisk
+Terminal=false
+Categories=System;

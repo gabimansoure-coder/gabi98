@@ -111,6 +111,133 @@ def check_xkb():
     text = XKB_FILE.read_text(encoding="utf-8")
     return ["%s: missing %s" % (rel(XKB_FILE), s) for s in ("us,ara,il", "grp:alt_shift_toggle") if s not in text]
 
+XFCONF = OVERLAY / "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml"
+WHISKER_RC = OVERLAY / "etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
+PLUGIN_IDS = [1, 2, 14, 16, 9, 13, 3, 4, 5, 17, 10, 11, 12]
+# Icon names that exist in the Chicago95 icon theme (checked against pinned commit 5da19b8).
+CHICAGO_ICONS = {
+    "org.xfce.mousepad", "libreoffice-writer", "applications-graphics", "galculator",
+    "org.gnome.Mines", "applications-games", "multimedia-video-player", "utilities-terminal",
+    "org.xfce.settings.manager", "org.xfce.taskmanager", "system-run", "system-search",
+    "org.xfce.thunar", "thunderbird", "help-browser", "drive-harddisk", "computer",
+    "folder-documents", "network-workgroup", "user-trash",
+}
+
+
+def xfconf_props(path):
+    """Flatten an xfconf channel XML to {'/a/b': value}; arrays become lists of strings."""
+    out = {}
+
+    def walk(node, prefix):
+        for child in node.findall("property"):
+            key = prefix + "/" + child.get("name")
+            if child.get("type") == "array":
+                out[key] = [v.get("value") for v in child.findall("value")]
+            elif child.get("value") is not None:
+                out[key] = child.get("value")
+            walk(child, key)
+
+    walk(ET.parse(path).getroot(), "")
+    return out
+
+
+def read_rc(path):
+    """Top-level key=value pairs of an rc file (before the first [section])."""
+    kv = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("["):
+            break
+        if "=" in line:
+            k, v = line.split("=", 1)
+            kv[k] = v
+    return kv
+
+
+def check_props(name, expected, errors):
+    path = XFCONF / (name + ".xml")
+    if not path.is_file():
+        errors.append("%s: missing" % rel(path))
+        return {}
+    try:
+        props = xfconf_props(path)
+    except ET.ParseError:
+        return {}  # reported by check_xml
+    for k, v in expected.items():
+        if props.get(k) != v:
+            errors.append("%s: %s is %r, expected %r" % (rel(path), k, props.get(k), v))
+    return props
+
+
+def check_panel():
+    errors = []
+    panel = XFCONF / "xfce4-panel.xml"
+    props = check_props("xfce4-panel", {
+        "/plugins/plugin-1": "whiskermenu", "/plugins/plugin-9": "showdesktop",
+        "/plugins/plugin-5": "systray", "/plugins/plugin-17": "xkb", "/plugins/plugin-12": "clock",
+        "/plugins/plugin-12/digital-format": "%I:%M %p",
+        "/panels/panel-1/position": "p=8;x=0;y=0", "/panels/panel-1/position-locked": "true",
+        "/panels/panel-1/size": "28", "/panels/panel-1/icon-size": "16",
+        "/panels/panel-1/length": "100", "/panels/panel-1/mode": "0",
+        "/panels/panel-1/background-style": "0",
+    }, errors)
+    if props:
+        ids = props.get("/panels/panel-1/plugin-ids")
+        if ids != [str(i) for i in PLUGIN_IDS]:
+            errors.append("%s: plugin-ids is %r, expected %r" % (rel(panel), ids, PLUGIN_IDS))
+        for i in PLUGIN_IDS:
+            if "/plugins/plugin-%d" % i not in props:
+                errors.append("%s: no string property for plugin-%d" % (rel(panel), i))
+    check_props("keyboard-layout", {
+        "/Default/XkbDisable": "false", "/Default/XkbLayout": "us,ara,il",
+        "/Default/XkbOptions/Group": "grp:alt_shift_toggle"}, errors)
+    check_props("xsettings", {
+        "/Net/ThemeName": "Chicago95", "/Net/IconThemeName": "Chicago95",
+        "/Net/SoundThemeName": "gabi98", "/Gtk/FontName": "Helvetica 8",
+        "/Xft/Antialias": "0", "/Xft/Hinting": "1",
+        "/Gtk/CursorThemeName": "Chicago95_Cursor_White"}, errors)
+    check_props("xfwm4", {
+        "/general/theme": "Chicago95", "/general/title_font": "Helvetica Bold 8",
+        "/general/show_dock_shadow": "false", "/general/show_frame_shadow": "false",
+        "/general/show_popup_shadow": "false", "/general/title_shadow_active": "false",
+        "/general/title_shadow_inactive": "false"}, errors)
+    check_props("xfce4-desktop", {
+        "/desktop-icons/file-icons/show-removable": "false", "/desktop-icons/file-icons/show-home": "false",
+        "/desktop-icons/file-icons/show-trash": "false", "/desktop-icons/file-icons/show-filesystem": "false"}, errors)
+    desk = XFCONF / "xfce4-desktop.xml"
+    if desk.is_file():
+        dprops = xfconf_props(desk)
+        styles = [v for k, v in dprops.items() if k.endswith("/image-style")]
+        if not styles or any(v != "0" for v in styles):
+            errors.append("%s: image-style must be 0 everywhere" % rel(desk))
+        colours = [v for k, v in dprops.items() if k.endswith("/rgba1")]
+        if not colours or any([float(x) for x in c] != [0.0, 0.5, 0.5, 1.0] for c in colours):
+            errors.append("%s: rgba1 must be 0,0.5,0.5,1 (#008080)" % rel(desk))
+    check_props("thunar", {"/default-view": "ThunarDetailsView"}, errors)
+    check_props("xfce4-notifyd", {"/theme": "Chicago95", "/expire-timeout": "4",
+                                  "/do-not-disturb": "false"}, errors)
+    check_props("xfce4-session", {"/general/SaveOnExit": "false"}, errors)
+    check_props("xfce4-power-manager", {"/xfce4-power-manager/show-tray-icon": "1"}, errors)
+    if not WHISKER_RC.is_file():
+        errors.append("%s: missing" % rel(WHISKER_RC))
+    else:
+        rc = read_rc(WHISKER_RC)
+        for k, v in {"button-title": "Start", "show-button-title": "true",
+                     "show-button-icon": "true",
+                     "button-icon": "/usr/share/gabi98/start-button.png"}.items():
+            if rc.get(k) != v:
+                errors.append("%s: %s is %r, expected %r" % (rel(WHISKER_RC), k, rc.get(k), v))
+        want = ("firefox-esr.desktop,thunar.desktop,org.xfce.mousepad.desktop,mtpaint.desktop,"
+                "galculator.desktop,org.gnome.Mines.desktop,sol.desktop")
+        if rc.get("favorites") != want:
+            errors.append("%s: favorites is %r, expected %r" % (rel(WHISKER_RC), rc.get("favorites"), want))
+    for p in files(OVERLAY, ["*.desktop"]):
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if line.startswith("Icon="):
+                icon = line[5:].strip()
+                if icon not in CHICAGO_ICONS and not icon.startswith("gabi98-"):
+                    errors.append("%s: Icon=%s is not a known Chicago95 or gabi98-* icon" % (rel(p), icon))
+    return errors
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -118,7 +245,7 @@ def main():
     args = ap.parse_args()
     errors = []
     errors += check_packages(Path(args.packages_index) if args.packages_index else None)
-    for fn in (check_xml, check_desktop, check_sources, check_forbidden, check_xkb):
+    for fn in (check_xml, check_desktop, check_sources, check_forbidden, check_xkb, check_panel):
         errors += fn()
     if errors:
         for e in errors:

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Help
+Comment=Help for Gabi98
+Exec=xdg-open /usr/share/gabi98/help/index.html
+Icon=help-browser
+Terminal=false
+Categories=Utility;

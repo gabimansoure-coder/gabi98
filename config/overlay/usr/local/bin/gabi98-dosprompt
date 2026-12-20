@@ -1,0 +1,17 @@
+#!/bin/bash
+# MS-DOS Prompt: an interactive bash with a C:\> style prompt and the Gabi98 banner.
+
+rc=$(mktemp "${TMPDIR:-/tmp}/gabi98-dos.XXXXXX") || exit 1
+trap 'rm -f "$rc"' EXIT
+
+cat > "$rc" <<'RC'
+if [ -r "$HOME/.bashrc" ]; then . "$HOME/.bashrc"; fi
+GABI98_DOS=1
+if [ -r "$HOME/.bashrc.d/dosprompt.sh" ]; then . "$HOME/.bashrc.d/dosprompt.sh"; fi
+echo
+echo "Gabi98 [Version 1.0]"
+echo "(C) Gabi98. Type exit to return."
+echo
+RC
+
+GABI98_DOS=1 bash --rcfile "$rc" -i

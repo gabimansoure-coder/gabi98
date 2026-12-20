@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Gabi98 ready marker
+Exec=/usr/local/bin/gabi98-ready
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=5

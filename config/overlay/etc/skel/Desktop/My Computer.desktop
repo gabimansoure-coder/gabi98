@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=My Computer
+Exec=thunar computer:///
+Icon=computer
+Terminal=false
+StartupNotify=false

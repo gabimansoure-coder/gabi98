@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مساعدة نظام 98</title>
+<style>
+  html { background: #c0c0c0; }
+  body {
+    margin: 0; padding: 0; background: #c0c0c0; color: #000;
+    font-family: "Helvetica", "Noto Sans Arabic", "DejaVu Sans", sans-serif; font-size: 14px; line-height: 1.7;
+  }
+  header { background: #000080; color: #fff; padding: 8px 16px; font-weight: bold; font-size: 16px; }
+  .layout { display: flex; flex-direction: row; min-height: 100vh; }
+  nav {
+    width: 200px; background: #c0c0c0; padding: 12px;
+    border-left: 2px solid #808080; box-shadow: inset 1px 0 0 #fff;
+  }
+  nav a { display: block; color: #000080; padding: 4px 6px; text-decoration: none; }
+  nav a:hover { background: #000080; color: #fff; }
+  main {
+    flex: 1; margin: 12px; padding: 12px 20px; background: #fff;
+    border: 2px solid; border-color: #808080 #fff #fff #808080;
+    box-shadow: inset 1px 1px 0 #000;
+  }
+  h1 { font-size: 20px; color: #000080; margin-top: 0; }
+  h2 { font-size: 17px; color: #000080; border-bottom: 1px solid #808080; padding-bottom: 2px; margin-top: 28px; }
+  kbd {
+    display: inline-block; background: #c0c0c0; padding: 0 6px; margin: 0 2px;
+    border: 2px solid; border-color: #fff #808080 #808080 #fff; font-family: inherit; direction: ltr;
+  }
+  .ltr { direction: ltr; unicode-bidi: embed; }
+  .note { background: #ffffe1; border: 1px solid #000; padding: 6px 10px; }
+  ul, ol { padding-right: 22px; padding-left: 0; }
+</style>
+</head>
+<body>
+<header>مساعدة نظام 98</header>
+<div class="layout">
+<nav>
+  <b>المحتويات</b>
+  <a href="#what">ما هذا؟</a>
+  <a href="#boot">كيف تُقلع؟</a>
+  <a href="#keyboard">لوحة المفاتيح</a>
+  <a href="#shutdown">الإطفاء وإخراج الفلاشة</a>
+  <a href="#problems">مشاكل شائعة</a>
+</nav>
+<main>
+<h1>مرحبًا بك في نظام 98</h1>
+
+<h2 id="what">ما هذا؟</h2>
+<p>
+  <b>نظام 98</b> (<span class="ltr">Gabi98</span>) نظام تشغيل كامل يعيش على الفلاشة. تضعها في أيّ حاسوب،
+  تُقلع منها، فيظهر لك سطح المكتب الأخضر المزرق وشريط المهامّ وزرّ <b>Start</b>.
+  كلّ ما تفعله — ملفّاتك، كلمات سرّ الواي فاي، إعداداتك — يُحفظ على الفلاشة نفسها، فتجده
+  في المرّة القادمة على أيّ حاسوب آخر.
+</p>
+<p>
+  النظام لا يكتب على القرص الداخليّ للحاسوب. إن أردت أن ترى ملفّات الحاسوب نفسه فافتح
+  <b>Start ← Host Disks</b>؛ تُفتح الأقراص للقراءة فقط.
+</p>
+
+<h2 id="boot">كيف تُقلع؟</h2>
+<ol>
+  <li>أطفئ الحاسوب، ثمّ ضع الفلاشة في منفذ USB.</li>
+  <li>شغّل الحاسوب واضغط فورًا وبتكرار على مفتاح قائمة الإقلاع. يختلف المفتاح بحسب الشركة:
+    <span class="ltr"><kbd>F12</kbd> <kbd>F9</kbd> <kbd>Esc</kbd> <kbd>F11</kbd> <kbd>F10</kbd></kbd>
+    (لينوفو: <kbd>F12</kbd>، إتش بي: <kbd>Esc</kbd> ثمّ <kbd>F9</kbd>، ديل: <kbd>F12</kbd>، أسوس: <kbd>Esc</kbd> أو <kbd>F8</kbd>).</li>
+  <li>اختر من القائمة اسم الفلاشة (غالبًا يبدأ بـ <span class="ltr">USB</span>).</li>
+  <li>انتظر شاشة الإقلاع ثمّ يظهر سطح المكتب وحده؛ لا حاجة إلى كلمة سرّ.</li>
+</ol>
+<p class="note">
+  في أوّل مرّة يستغرق الإقلاع أطول قليلًا لأنّ النظام يجهّز مساحة الفلاشة لملفّاتك.
+</p>
+
+<h2 id="keyboard">لوحة المفاتيح</h2>
+<p>
+  تبديل لغة الكتابة بين الإنجليزيّة والعربيّة والعبريّة:
+  <span class="ltr"><kbd>Alt</kbd> + <kbd>Shift</kbd></span>.
+  اللغة الحاليّة تظهر قرب الساعة في الزاوية السفلى من الشاشة.
+</p>
+<ul>
+  <li>اضغط الاختصار مرّة لكلّ تبديل؛ تتناوب اللغات الثلاث بالترتيب.</li>
+  <li>إن بقيت الحروف إنجليزيّة فتأكّد من اللغة المكتوبة قرب الساعة قبل أن تكتب.</li>
+</ul>
+
+<h2 id="shutdown">الإطفاء وإخراج الفلاشة</h2>
+<ol>
+  <li>اضغط <b>Start</b> ثمّ <b>Shut Down...</b>، وانتظر.</li>
+  <li>تظهر شاشة سوداء بكتابة برتقاليّة تقول إنّ بإمكانك إخراج الفلاشة.</li>
+  <li>عندها فقط اسحب الفلاشة.</li>
+</ol>
+<p class="note">
+  لا تسحب الفلاشة والنظام يعمل. إن سحبتها فجأة فلا تقلق، ويُصلح النظام نفسه في الإقلاع التالي،
+  لكن قد تضيع آخر دقائق من عملك.
+</p>
+
+<h2 id="problems">مشاكل شائعة</h2>
+<ul>
+  <li><b>الحاسوب لا يُقلع من الفلاشة:</b> جرّب منفذ USB آخر (ويُفضَّل منفذ في الخلف أو منفذ بلا غطاء)،
+    وتأكّد من اختيار الفلاشة في قائمة الإقلاع. بعض الأجهزة تحتاج إلى إيقاف <span class="ltr">Fast Boot</span> من إعدادات البيوس.</li>
+  <li><b>تظهر رسالة عن <span class="ltr">Secure Boot</span>:</b> النظام يعمل مع تفعيله في معظم الأجهزة. إن رفض جهازك،
+    أوقفه من إعدادات البيوس ثمّ أعد المحاولة.</li>
+  <li><b>لا يوجد إنترنت:</b> اضغط أيقونة الشبكة قرب الساعة واختر شبكة الواي فاي وأدخل كلمة السرّ مرّة واحدة؛
+    تُحفظ على الفلاشة وتعمل على أيّ حاسوب.</li>
+  <li><b>لا يوجد صوت:</b> اضغط أيقونة السمّاعة قرب الساعة وتأكّد أنّ الصوت غير مكتوم ومرتفع.</li>
+  <li><b>الشاشة صغيرة جدًّا أو كبيرة جدًّا:</b> على الشاشات عالية الدقّة يكبّر النظام العناصر تلقائيًّا
+    عند تسجيل الدخول؛ أعد تشغيل النظام إن غيّرت الشاشة.</li>
+  <li><b>نافذة علقت:</b> افتح <b>Start ← Task Manager</b> واختر البرنامج ثمّ أنهِه.</li>
+  <li><b>لا أجد ملفّاتي:</b> افتح <b>My Documents</b> من سطح المكتب.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

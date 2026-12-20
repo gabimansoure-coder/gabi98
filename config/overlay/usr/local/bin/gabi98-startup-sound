@@ -1,0 +1,7 @@
+#!/bin/bash
+# Play the login sound once the desktop is up.
+sound=/usr/share/sounds/gabi98/stereo/desktop-login.wav
+if [ -r "$sound" ] && command -v pw-play >/dev/null 2>&1; then
+  pw-play "$sound"
+fi
+exit 0

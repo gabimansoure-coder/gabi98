@@ -1,0 +1,41 @@
+#!/bin/bash
+# Let the user open the disks of the host computer (everything not on the USB bus), read only.
+
+is_usb() { # DEVICE
+  udevadm info -q property -n "$1" 2>/dev/null | grep -q '^ID_BUS=usb$'
+}
+
+rows=()
+while read -r name size fstype label; do
+  case "$name" in
+    '' | loop* | zram* | ram*) continue ;;
+  esac
+  case "$fstype" in
+    '' | swap | LVM2_member | crypto_LUKS | linux_raid_member) continue ;;
+  esac
+  parent=$(lsblk -no PKNAME "/dev/$name" 2>/dev/null | head -n 1)
+  if is_usb "/dev/${parent:-$name}"; then
+    continue
+  fi
+  label=$(printf '%b' "$label")
+  rows+=("$name" "$size" "$fstype" "$label")
+done < <(lsblk -rno NAME,SIZE,FSTYPE,LABEL 2>/dev/null)
+
+if [ "${#rows[@]}" -eq 0 ]; then
+  zenity --info --title="Host Disks" --text="No disks of this computer were found." 2>/dev/null
+  exit 0
+fi
+
+choice=$(zenity --list --title="Host Disks" --text="Choose a disk to open (read only):" \
+  --column=Name --column=Size --column=Type --column=Label \
+  --print-column=1 --width=520 --height=320 "${rows[@]}" 2>/dev/null) || exit 0
+[ -n "$choice" ] || exit 0
+
+out=$(udisksctl mount -b "/dev/$choice" -o ro 2>&1)
+mountpoint=$(findmnt -rn -o TARGET -S "/dev/$choice" 2>/dev/null | head -n 1)
+mountpoint=$(printf '%b' "$mountpoint")
+if [ -z "$mountpoint" ]; then
+  zenity --error --title="Host Disks" --text="Could not open the disk: $out" 2>/dev/null
+  exit 0
+fi
+exec thunar "$mountpoint"

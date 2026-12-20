@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Run...
+Version=1.0
+Exec=xfce4-appfinder --collapsed
+Icon=system-run
+StartupNotify=true
+Terminal=false
+Type=Application
+Categories=Utility;X-XFCE;
+Comment=Find and launch applications installed on your system
+Keywords=program;applications;bookmarks;

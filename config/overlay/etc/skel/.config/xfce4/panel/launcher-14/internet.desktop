@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Internet
+Comment=Browse the web
+Exec=firefox-esr %u
+Icon=gabi98-internet
+StartupNotify=true
+Terminal=false
+Categories=Network;WebBrowser;

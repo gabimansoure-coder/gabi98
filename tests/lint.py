@@ -192,7 +192,8 @@ def check_panel():
         "/Default/XkbOptions/Group": "grp:alt_shift_toggle"}, errors)
     check_props("xsettings", {
         "/Net/ThemeName": "Chicago95", "/Net/IconThemeName": "Chicago95",
-        "/Net/SoundThemeName": "gabi98", "/Gtk/FontName": "Helvetica 8",
+        "/Net/SoundThemeName": "gabi98",
+        "/Net/EnableEventSounds": "true", "/Net/EnableInputFeedbackSounds": "true", "/Gtk/FontName": "Helvetica 8",
         "/Xft/Antialias": "0", "/Xft/Hinting": "1",
         "/Gtk/CursorThemeName": "Chicago95_Cursor_White"}, errors)
     check_props("xfwm4", {
@@ -221,9 +222,20 @@ def check_panel():
         errors.append("%s: missing" % rel(WHISKER_RC))
     else:
         rc = read_rc(WHISKER_RC)
-        for k, v in {"button-title": "Start", "show-button-title": "true",
-                     "show-button-icon": "true",
-                     "button-icon": "/usr/share/gabi98/start-button.png"}.items():
+        pinned = {"button-title": "Start", "show-button-title": "true", "show-button-icon": "true",
+                  "button-icon": "/usr/share/gabi98/start-button.png",
+                  "view-mode": "2", "menu-width": "416", "menu-height": "383",
+                  "launcher-show-name": "true", "launcher-show-description": "false",
+                  "position-search-alternate": "false", "position-commands-alternate": "true",
+                  "position-categories-alternate": "false",
+                  "show-command-settings": "true", "show-command-lockscreen": "false",
+                  "show-command-switchuser": "false", "show-command-logoutuser": "false",
+                  "show-command-restart": "true", "show-command-shutdown": "true",
+                  "show-command-suspend": "false", "show-command-hibernate": "false",
+                  "show-command-logout": "true", "show-command-menueditor": "false",
+                  "show-command-profile": "false",
+                  "command-shutdown": "xfce4-session-logout --halt"}
+        for k, v in pinned.items():
             if rc.get(k) != v:
                 errors.append("%s: %s is %r, expected %r" % (rel(WHISKER_RC), k, rc.get(k), v))
         want = ("firefox-esr.desktop,thunar.desktop,org.xfce.mousepad.desktop,mtpaint.desktop,"

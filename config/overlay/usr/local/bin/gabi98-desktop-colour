@@ -1,0 +1,27 @@
+#!/bin/bash
+# Paint every connected output teal (#008080) with no wallpaper, whatever its name is.
+# GABI98_FAKE_OUTPUTS="eDP-1-1 DP-3" skips xrandr (tests); GABI98_DRYRUN=1 prints the commands.
+
+outputs=${GABI98_FAKE_OUTPUTS:-}
+if [ -z "$outputs" ] && command -v xrandr >/dev/null 2>&1; then
+  sleep 3
+  outputs=$(xrandr --query 2>/dev/null | awk '/ connected/ { print $1 }')
+fi
+[ -n "$outputs" ] || exit 0
+
+run() {
+  if [ "${GABI98_DRYRUN:-}" = 1 ]; then
+    echo "$*"
+  elif command -v "$1" >/dev/null 2>&1; then
+    "$@" > /dev/null 2>&1
+  fi
+}
+
+for name in $outputs; do
+  base=/backdrop/screen0/monitor$name/workspace0
+  run xfconf-query -c xfce4-desktop -p "$base/color-style" --create -t int -s 0
+  run xfconf-query -c xfce4-desktop -p "$base/image-style" --create -t int -s 0
+  run xfconf-query -c xfce4-desktop -p "$base/rgba1" --create -t double -s 0 -t double -s 0.5 -t double -s 0.5 -t double -s 1
+  run xfconf-query -c xfce4-desktop -p "$base/last-image" --create -t string -s ""
+done
+exit 0

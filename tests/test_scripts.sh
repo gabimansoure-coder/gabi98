@@ -90,6 +90,16 @@ else
   fail "hidpi 1366 dry-run exits 0"; echo "$OUT"
 fi
 
+# ---- (d) gabi98-desktop-colour covers every output name ----
+COLOUR="$ROOT/config/overlay/usr/local/bin/gabi98-desktop-colour"
+if OUT=$(GABI98_FAKE_OUTPUTS="eDP-1-1 DP-3" GABI98_DRYRUN=1 bash "$COLOUR" 2>&1); then
+  assert_contains "$OUT" "monitoreDP-1-1/workspace0/rgba1" "desktop colour covers eDP-1-1"
+  assert_contains "$OUT" "monitorDP-3/workspace0/rgba1" "desktop colour covers DP-3"
+  assert_contains "$OUT" "-t double -s 0 -t double -s 0.5 -t double -s 0.5 -t double -s 1" "desktop colour is 0 0.5 0.5 1"
+else
+  fail "desktop colour dry-run exits 0"; echo "$OUT"
+fi
+
 if [ "$FAILS" -ne 0 ]; then
   echo "$FAILS test(s) failed"
   exit 1

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Gabi98 desktop colour
+Exec=/usr/local/bin/gabi98-desktop-colour
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

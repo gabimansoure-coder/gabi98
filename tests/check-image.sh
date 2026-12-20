@@ -180,11 +180,12 @@ assert_icon_caches() {
     pass "icon-theme.cache for $t"
   done
   for d in "$ROOT"/usr/share/icons/*/; do
-    [ -f "$d/index.theme" ] || continue
+    # Cursor-only themes declare no icon Directories=, so they have no cache.
+    grep -qs '^Directories=' "$d/index.theme" || continue
     [ "$d/icon-theme.cache" -nt "$d/index.theme" ] \
       || fail "icon-theme.cache of ${d#"$ROOT"} missing or older than index.theme"
   done
-  pass "every icon theme with index.theme has a fresh icon-theme.cache"
+  pass "every icon theme with Directories= has a fresh icon-theme.cache"
 }
 
 assert_dpkg_excludes() {

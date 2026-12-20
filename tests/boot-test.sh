@@ -5,7 +5,8 @@
 #   --crash  (uefi only): hard power-off after READY, boot again, expect BOOT_COUNT=2
 #   --resize (bios only): boot a 32 GiB overlay, expect HOME_SIZE_MB >= 14000
 # The base image is never written: every boot runs on a qcow2 overlay in OUTDIR.
-# Writes OUTDIR/serial.log, OUTDIR/shot-{10,30,60,ready,shutdown}.png, OUTDIR/result.txt.
+# Writes OUTDIR/serial.log, OUTDIR/shot-{10,30,60,ready,shutdown}.png, OUTDIR/result.txt;
+# uefi mode also opens Mousepad (Ctrl+Alt+N) and checks OUTDIR/shot-window.png --titlebar.
 # Environment: GABI98_READY_TIMEOUT (default 90 s with KVM, 600 s with TCG),
 #              GABI98_REQUIRE_KVM=1 (fail instead of falling back to TCG; set in CI),
 #              GABI98_OVMF_DIR (default /usr/share/OVMF).
@@ -16,6 +17,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OVMF_DIR=${GABI98_OVMF_DIR:-/usr/share/OVMF}
 SHUTDOWN_LIMIT=60    # seconds QEMU may take to exit after system_powerdown
 RESIZE_MIN_MB=14000
+WINDOW_WAIT=4        # seconds between Ctrl+Alt+N and the window screenshot
 
 IMG=''
 MODE=''
@@ -289,6 +291,17 @@ do_crash() {
   log "crash recovery ok: BOOT_COUNT=2"
 }
 
+# do_window (uefi): Ctrl+Alt+N opens Mousepad through the skel keyboard shortcut;
+# its active title bar must show the #000080 -> #1084D0 gradient.
+do_window() {
+  log "sendkey ctrl-alt-n (Mousepad)"
+  monitor_cmd "sendkey ctrl-alt-n" || die "monitor not reachable for sendkey"
+  sleep "$WINDOW_WAIT"
+  screenshot shot-window || die "could not take shot-window"
+  python3 "$HERE/check-screenshot.py" "$OUT/shot-window.png" --titlebar \
+    || die "shot-window.png has no Win98 title gradient"
+}
+
 do_resize() {
   case "$HOME_SIZE_MB" in
     '' | *[!0-9]*) die "HOME_SIZE_MB missing from the ready report" ;;
@@ -387,6 +400,9 @@ main() {
   check_desktop
   if [ "$RESIZE" = 1 ]; then do_resize; fi
   if [ "$CRASH" = 1 ]; then do_crash; fi
+  # In uefi mode with --crash the first boot loses power right after READY,
+  # so the window opens on the second boot's desktop.
+  if [ "$MODE" = uefi ]; then do_window; fi
   do_shutdown
   log "PASS: $MODE"
 }

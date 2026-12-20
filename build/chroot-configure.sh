@@ -11,7 +11,22 @@ die() { echo "chroot-configure: $*" >&2; exit 1; }
 configure_locale_time() {
   log "locale and time zone"
   locale-gen
+  check_locales
   ln -sf /usr/share/zoneinfo/Asia/Jerusalem /etc/localtime
+}
+
+# Every uncommented entry of /etc/locale.gen must be in the archive
+# (locale-gen skips an unknown locale and still exits 0).
+check_locales() {
+  local have name lang cs norm
+  have=$(localedef --list-archive)
+  while read -r name _; do
+    lang=${name%%.*}
+    cs=${name#*.}
+    norm=$lang.$(tr -d '-' <<<"$cs" | tr '[:upper:]' '[:lower:]')
+    grep -qx "$norm" <<<"$have" || die "locale $name was not generated"
+    log "locale $norm generated"
+  done < <(grep -Ev '^[[:space:]]*(#|$)' /etc/locale.gen)
 }
 
 create_user() {
@@ -41,6 +56,19 @@ configure_fonts() {
   rm -f /etc/fonts/conf.d/70-no-bitmaps*.conf
   rm -f /usr/share/fonts/X11/*dpi/helv*
   fc-cache -f
+}
+
+# Rebuild icon caches: Chicago95 was copied in without one and package
+# themes lost files to the forbidden-name removal.
+update_icon_caches() {
+  local d
+  log "icon caches"
+  for d in /usr/share/icons/*/; do
+    if [ -f "$d/index.theme" ]; then
+      gtk-update-icon-cache -f -t -q "$d"
+      log "icon cache ${d%/}"
+    fi
+  done
 }
 
 configure_firefox() {
@@ -96,6 +124,7 @@ main() {
   create_user
   populate_home
   configure_fonts
+  update_icon_caches
   configure_firefox
   remove_os_prober
   enable_services

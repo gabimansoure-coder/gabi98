@@ -163,6 +163,38 @@ assert_grub_cfg() {
   pass "grub.cfg has no root=/dev/"
 }
 
+assert_locales() {
+  local archive=$ROOT/usr/lib/locale/locale-archive names l
+  [ -s "$archive" ] || fail "/usr/lib/locale/locale-archive missing"
+  names=$(strings "$archive")
+  for l in en_US.utf8 ar_JO.utf8 he_IL.utf8; do
+    grep -qx "$l" <<<"$names" || fail "locale $l not in locale-archive"
+    pass "locale $l in locale-archive"
+  done
+}
+
+assert_icon_caches() {
+  local d t
+  for t in Chicago95 Adwaita hicolor; do
+    [ -s "$ROOT/usr/share/icons/$t/icon-theme.cache" ] || fail "no icon-theme.cache for $t"
+    pass "icon-theme.cache for $t"
+  done
+  for d in "$ROOT"/usr/share/icons/*/; do
+    [ -f "$d/index.theme" ] || continue
+    [ "$d/icon-theme.cache" -nt "$d/index.theme" ] \
+      || fail "icon-theme.cache of ${d#"$ROOT"} missing or older than index.theme"
+  done
+  pass "every icon theme with index.theme has a fresh icon-theme.cache"
+}
+
+assert_dpkg_excludes() {
+  local f=$ROOT/etc/dpkg/dpkg.cfg.d/gabi98-no-ms-names
+  [ -f "$f" ] || fail "/etc/dpkg/dpkg.cfg.d/gabi98-no-ms-names missing"
+  grep -q '^path-exclude=/usr/share/icons/\*/preferences-system-windows\.\*$' "$f" \
+    || fail "dpkg path-exclude for preferences-system-windows missing"
+  pass "dpkg path-exclude drop-in present"
+}
+
 assert_forbidden_names() {
   local d dirs=() all bad
   for d in usr/share/themes usr/share/icons usr/share/plymouth usr/share/sounds \
@@ -202,6 +234,9 @@ main() {
   assert_firefox_policies
   assert_packages
   assert_grub_cfg
+  assert_locales
+  assert_icon_caches
+  assert_dpkg_excludes
   assert_forbidden_names
   echo "IMAGE OK"
 }

@@ -1,0 +1,6 @@
+# Gabi98: keep icon files whose names match the forbidden pattern off the
+# stick when the packages that ship them are upgraded (build-image.sh removes
+# them at build time). dpkg globs: '*' also matches '/'.
+path-exclude=/usr/share/icons/*/preferences-system-windows.*
+path-exclude=/usr/share/icons/*/preferences-system-windows-symbolic.*
+path-exclude=/usr/share/icons/*/focus-windows-symbolic.*

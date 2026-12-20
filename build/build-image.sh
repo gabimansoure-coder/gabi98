@@ -138,6 +138,12 @@ configure_chroot() {
 finish() {
   log "manifest"
   COLUMNS=200 dpkg --root="$ROOT" -l > "$OUTDIR/manifest.txt"
+  # Freed blocks (downloaded .debs, apt lists) still hold data; discard punches
+  # them back into holes of the sparse file so xz sees zeros.
+  log "trim"
+  fstrim -v "$ROOT/home"
+  fstrim -v "$ROOT/boot/efi"
+  fstrim -v "$ROOT"
   umount "$ROOT/home" "$ROOT/boot/efi" "$ROOT"
   ROOT=
   losetup -d "$LOOPDEV"

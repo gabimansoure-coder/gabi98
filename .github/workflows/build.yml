@@ -48,7 +48,7 @@ jobs:
       - name: Check image
         run: |
           sudo apt-get update && sudo apt-get install -y gdisk util-linux file
-          xz -dk -T0 /mnt/gabi98/*.img.xz
+          sudo xz -dk -T0 /mnt/gabi98/*.img.xz
           sudo bash tests/check-image.sh /mnt/gabi98/*.img
       - uses: actions/upload-artifact@v4
         with:

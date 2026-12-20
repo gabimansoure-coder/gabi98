@@ -7,6 +7,7 @@
 # The base image is never written: every boot runs on a qcow2 overlay in OUTDIR.
 # Writes OUTDIR/serial.log, OUTDIR/shot-{10,30,60,ready,shutdown}.png, OUTDIR/result.txt.
 # Environment: GABI98_READY_TIMEOUT (default 90 s with KVM, 600 s with TCG),
+#              GABI98_REQUIRE_KVM=1 (fail instead of falling back to TCG; set in CI),
 #              GABI98_OVMF_DIR (default /usr/share/OVMF).
 set -euo pipefail
 export PATH=$PATH:/usr/sbin:/sbin
@@ -29,6 +30,7 @@ BOOT_T0=0
 SERIAL=''
 PREFIX='shot-'
 READY_AT=''
+CATCH_UP=1
 READY_SECONDS=''
 READY_SECONDS_BOOT2=''
 HOME_SIZE_MB=''
@@ -201,7 +203,9 @@ wait_ready() {
   DESKTOP_WAIT=$(serial_value DESKTOP_WAIT)
   log "ready report: DESKTOP_WAIT=$DESKTOP_WAIT HOME_SIZE_MB=$HOME_SIZE_MB MOUNTED_NONUSB=$MOUNTED_NONUSB SCALE=$SCALE BOOT_COUNT=$BOOT_COUNT"
   screenshot "${PREFIX}ready" || die "could not take ${PREFIX}ready"
-  # The 60 s picture is part of the record even when READY came earlier.
+  # The 60 s picture is part of the record even when READY came earlier,
+  # except on the crash run's first boot, which must lose power right after READY.
+  [ "$CATCH_UP" = 1 ] || return 0
   for s in 10 30 60; do
     if [[ $taken != *" $s "* ]]; then
       el=$(( $(now) - BOOT_T0 ))
@@ -258,7 +262,7 @@ do_shutdown() {
 do_crash() {
   local i
   [ "$BOOT_COUNT" = 1 ] || die "first boot reported BOOT_COUNT=$BOOT_COUNT, expected 1"
-  log "quit (hard power-off)"
+  log "quit (hard power-off) $(( $(now) - BOOT_T0 - READY_AT ))s after READY"
   monitor_cmd quit || true
   for i in $(seq 30); do
     qemu_alive || break
@@ -268,8 +272,17 @@ do_crash() {
   wait "$QEMU_PID" 2>/dev/null || true
   QEMU_PID=
   PREFIX='shot-boot2-'
+  CATCH_UP=1
   start_qemu serial-boot2.log
   wait_ready
+  # Boot 1 was cut short: its missing 10/30/60 s pictures come from boot 2.
+  local s
+  for s in 10 30 60; do
+    if [ ! -e "$OUT/shot-$s.png" ] && [ -e "$OUT/shot-boot2-$s.png" ]; then
+      cp "$OUT/shot-boot2-$s.png" "$OUT/shot-$s.png"
+      log "shot-$s.png copied from shot-boot2-$s.png (boot 1 lost power before ${s}s)"
+    fi
+  done
   READY_SECONDS_BOOT2=$READY_AT
   check_desktop
   [ "$BOOT_COUNT" = 2 ] || die "second boot reported BOOT_COUNT=$BOOT_COUNT, expected 2"
@@ -357,10 +370,17 @@ main() {
     uefi) for f in OVMF_CODE_4M.fd OVMF_VARS_4M.fd; do
         [ -r "$OVMF_DIR/$f" ] || die "missing $OVMF_DIR/$f"; done ;;
   esac
-  if [ -w /dev/kvm ]; then TIMEOUT=${GABI98_READY_TIMEOUT:-90}; else TIMEOUT=${GABI98_READY_TIMEOUT:-600}; fi
+  if [ -w /dev/kvm ]; then
+    TIMEOUT=${GABI98_READY_TIMEOUT:-90}
+  elif [ "${GABI98_REQUIRE_KVM:-0}" = 1 ]; then
+    die "GABI98_REQUIRE_KVM=1 but /dev/kvm is not writable: refusing to fall back to TCG"
+  else
+    TIMEOUT=${GABI98_READY_TIMEOUT:-600}
+  fi
   log "mode=$MODE crash=$CRASH resize=$RESIZE image=$IMG out=$OUT"
 
   prepare_disk
+  if [ "$CRASH" = 1 ]; then CATCH_UP=0; fi
   start_qemu serial.log
   wait_ready
   READY_SECONDS=$READY_AT

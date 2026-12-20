@@ -4,6 +4,33 @@
 
 home_dir=${HOME:-/home/gabi}
 
+# The panel comes up before xfdesktop: wait (at most 30 s) until a desktop window of
+# xfdesktop is mapped full-size, so "ready" means the teal desktop and its icons are drawn.
+desktop_mapped() {
+  local id
+  for id in $(xwininfo -root -tree 2>/dev/null | awk '/\("xfdesktop" "Xfdesktop"\)/ { print $1 }'); do
+    if xwininfo -id "$id" 2>/dev/null | awk '
+        /Map State:/ { viewable = ($3 == "IsViewable") }
+        /Width:/ { wide = ($2 >= 640) }
+        END { exit !(viewable && wide) }'; then
+      return 0
+    fi
+  done
+  return 1
+}
+desktop_wait=none
+if [ -n "${DISPLAY:-}" ] && command -v xwininfo >/dev/null 2>&1; then
+  desktop_wait=timeout
+  for i in $(seq 0 30); do
+    if desktop_mapped; then
+      desktop_wait=$i
+      sleep 1 # let it paint
+      break
+    fi
+    sleep 1
+  done
+fi
+
 # Boot counter.
 count_file=$home_dir/.gabi98-boot-count
 count=0
@@ -54,8 +81,8 @@ case "$scale" in
   *) scale=1 ;;
 esac
 
-report=$(printf 'DESKTOP_READY\nHOME_SIZE_MB=%s\nMOUNTED_NONUSB=%s\nSCALE=%s\nBOOT_COUNT=%s\n' \
-  "$home_mb" "$nonusb" "$scale" "$count")
+report=$(printf 'DESKTOP_READY\nDESKTOP_WAIT=%s\nHOME_SIZE_MB=%s\nMOUNTED_NONUSB=%s\nSCALE=%s\nBOOT_COUNT=%s\n' \
+  "$desktop_wait" "$home_mb" "$nonusb" "$scale" "$count")
 
 printf '%s\n' "$report" > /tmp/gabi98-ready
 if [ -e /dev/ttyS0 ]; then

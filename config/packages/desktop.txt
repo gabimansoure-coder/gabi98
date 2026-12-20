@@ -8,6 +8,7 @@ xfce4-taskmanager
 xfce4-appfinder
 xfce4-notifyd
 xfce4-panel-profiles
+x11-utils
 lightdm
 lightdm-gtk-greeter
 xscreensaver

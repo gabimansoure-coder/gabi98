@@ -1,0 +1,15 @@
+# Desktop icon labels read in full: widen the xfdesktop 4.20 label box (cell-text-width-proportion 1.9 -> 2.5) so names read in full instead of "My Compu...".
+--- a/gtk-3.0/apps/xfce.css	2026-12-21 01:41:18
++++ b/gtk-3.0/apps/xfce.css	2026-12-21 01:41:35
+@@ -17,7 +17,10 @@
+   background-size: calc(100% - 6px) calc(100% - 6px);
+   color: @selected_bg_color;
+   border-radius: 0px; 
+-  background-color: rgba(0, 0, 0, 0)}
++  background-color: rgba(0, 0, 0, 0);
++  /* Gabi98: label box 2.5 x the 32 px icon: "My Computer" fits on one line and
++     "Network Neighborhood" wraps onto two, nothing ellipsized (xfdesktop 4.20 default 1.9). */
++  -XfdesktopIconView-cell-text-width-proportion: 2.5; }
+   XfdesktopIconView.view:selected {
+     background-color: transparent;
+     background-image: linear-gradient(@selected_bg_color, @selected_bg_color);

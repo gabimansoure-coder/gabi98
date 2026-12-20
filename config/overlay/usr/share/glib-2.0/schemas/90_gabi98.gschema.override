@@ -1,0 +1,7 @@
+# Gabi98: no network bubbles at login or on connect/disconnect (Win98 showed none).
+# nm-applet's own switches only; other notifications stay on.
+[org.gnome.nm-applet]
+disable-connected-notifications=true
+disable-disconnected-notifications=true
+disable-vpn-notifications=true
+suppress-wireless-networks-available=true

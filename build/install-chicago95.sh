@@ -85,6 +85,10 @@ install_our_assets() {
       install -m0644 "$assets/xfwm4/title-$n-$s.xpm" "$theme/xfwm4/title-$n-$s.xpm"
     done
   done
+  # Not in Chicago95: xfwm4 stretches these over the whole title bar.
+  for s in active inactive; do
+    install -m0644 "$assets/xfwm4/title-$s-stretch.xpm" "$theme/xfwm4/title-$s-stretch.xpm"
+  done
   for v in 3.22 3.24; do
     install -Dm0644 "$assets/whisker/branding_98.png" "$theme/gtk-$v/assets/branding_98.png"
   done

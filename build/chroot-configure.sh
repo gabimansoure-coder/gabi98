@@ -71,6 +71,19 @@ update_icon_caches() {
   done
 }
 
+# The overlay adds 90_gabi98.gschema.override after the packages compiled their
+# schemas: compile again and prove nm-applet's notification defaults took.
+compile_schemas() {
+  local key
+  log "gsettings schemas"
+  glib-compile-schemas /usr/share/glib-2.0/schemas
+  for key in disable-connected-notifications disable-disconnected-notifications \
+    disable-vpn-notifications suppress-wireless-networks-available; do
+    [ "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.nm-applet "$key")" = true ] \
+      || die "org.gnome.nm-applet $key is not true"
+  done
+}
+
 configure_firefox() {
   log "firefox policies"
   mkdir -p /usr/lib/firefox-esr/distribution
@@ -125,6 +138,7 @@ main() {
   populate_home
   configure_fonts
   update_icon_caches
+  compile_schemas
   configure_firefox
   remove_os_prober
   enable_services

@@ -49,6 +49,9 @@ block=$(awk '/\.view header button label[ ,{]/{f=1} f{print} f&&/}/{exit}' "$THE
 [ -n "$block" ] || fail "'.view header button label' block not found"
 if grep -q 'margin-bottom: -' <<<"$block"; then fail "negative margin-bottom still in gtk-viewports.css"; fi
 pass "no negative margin-bottom in .view header button label"
+grep -q -- '-XfdesktopIconView-cell-text-width-proportion: 2.5;' "$THEME/gtk-3.0/apps/xfce.css" \
+  || fail "apps/xfce.css lacks the desktop icon label width"
+pass "desktop icon label width 2.5 in apps/xfce.css"
 
 [ -f "$ROOT/usr/share/icons/Chicago95_Cursor_White/index.theme" ] || fail "cursor theme Chicago95_Cursor_White missing"
 pass "cursor theme installed"
@@ -63,6 +66,11 @@ for n in 1 2 3 4 5; do
   done
 done
 pass "all ten title XPMs are ours"
+for s in active inactive; do
+  cmp -s "$TMP/assets/xfwm4/title-$s-stretch.xpm" "$THEME/xfwm4/title-$s-stretch.xpm" \
+    || fail "title-$s-stretch.xpm is not ours"
+done
+pass "title-{active,inactive}-stretch.xpm installed"
 [ "$(cat "$ROOT/usr/share/gabi98/CHICAGO95_COMMIT")" = "$PINNED" ] || fail "CHICAGO95_COMMIT is not $PINNED"
 pass "CHICAGO95_COMMIT = $PINNED"
 [ -s "$ROOT/usr/lib/libreoffice/share/config/images_chicago95.zip" ] || fail "images_chicago95.zip missing"

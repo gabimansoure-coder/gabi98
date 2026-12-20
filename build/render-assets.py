@@ -271,6 +271,9 @@ def render_xfwm_titles(out: Path):
             for y in range(h):
                 grad.putpixel((x, y), colour)
         write_xpm(grad, out / ("xfwm4/title-3-%s.xpm" % state), "title_3_%s_xpm" % state)
+        # xfwm4 4.20 stretches title-*-stretch over the whole bar when it exists;
+        # title-3 alone is tiled with full_width_title and would restart every 256 px.
+        write_xpm(grad, out / ("xfwm4/title-%s-stretch.xpm" % state), "title_%s_stretch_xpm" % state)
 
 
 def note(freq):

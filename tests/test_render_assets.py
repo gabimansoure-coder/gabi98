@@ -24,6 +24,7 @@ EXPECTED = sorted(
      "whisker/branding_98.png",
      "sounds/gabi98/index.theme"]
     + ["xfwm4/title-%d-%s.xpm" % (n, s) for n in range(1, 6) for s in ("active", "inactive")]
+    + ["xfwm4/title-%s-stretch.xpm" % s for s in ("active", "inactive")]
     + ["sounds/gabi98/stereo/%s.wav" % n for n in SOUND_NAMES]
 )
 
@@ -93,6 +94,15 @@ class RenderAssetsTest(unittest.TestCase):
         self.assertEqual(im.getpixel((0, 9)), hexrgb("#808080"))
         self.assertEqual(im.getpixel((255, 9)), hexrgb("#B5B5B5"))
         self.assertIn("#1084D0", (self.out / "xfwm4/title-3-active.xpm").read_text())
+
+    def test_stretch_titles_match_title_3(self):
+        # xfwm4 4.20 stretches title-*-stretch across the whole title bar (one
+        # gradient edge to edge); title-3 alone would be tiled and restart every 256 px.
+        for s in ("active", "inactive"):
+            stretch = self.img("xfwm4/title-%s-stretch.xpm" % s).convert("RGB")
+            self.assertEqual(stretch.size, (256, 18))
+            self.assertEqual(list(pixels(stretch)),
+                             list(pixels(self.img("xfwm4/title-3-%s.xpm" % s).convert("RGB"))), s)
 
     def test_solid_title_pieces(self):
         solid = {("1", "active"): "#000080", ("2", "active"): "#000080",

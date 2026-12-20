@@ -42,6 +42,8 @@ case "$count" in
 esac
 count=$((count + 1))
 { echo "$count" > "$count_file"; } 2>/dev/null
+# /home is mounted commit=60: fsync so the count survives a stick pulled right after login.
+sync "$count_file" 2>/dev/null
 
 # Free + used space on /home, in MB.
 home_mb=$(df -P -m /home 2>/dev/null | awk 'NR == 2 { print $3 + $4 }')

@@ -36,6 +36,7 @@ HOME_SIZE_MB=''
 MOUNTED_NONUSB=''
 SCALE=''
 BOOT_COUNT=''
+DESKTOP_WAIT=''
 SHUTDOWN_SECONDS=''
 RESULT=FAIL
 REASON=''
@@ -198,7 +199,8 @@ wait_ready() {
   MOUNTED_NONUSB=$(serial_value MOUNTED_NONUSB)
   SCALE=$(serial_value SCALE)
   BOOT_COUNT=$(serial_value BOOT_COUNT)
-  log "ready report: HOME_SIZE_MB=$HOME_SIZE_MB MOUNTED_NONUSB=$MOUNTED_NONUSB SCALE=$SCALE BOOT_COUNT=$BOOT_COUNT"
+  DESKTOP_WAIT=$(serial_value DESKTOP_WAIT)
+  log "ready report: DESKTOP_WAIT=$DESKTOP_WAIT HOME_SIZE_MB=$HOME_SIZE_MB MOUNTED_NONUSB=$MOUNTED_NONUSB SCALE=$SCALE BOOT_COUNT=$BOOT_COUNT"
   screenshot "${PREFIX}ready" || die "could not take ${PREFIX}ready"
   # The 60 s picture is part of the record even when READY came earlier.
   for s in 10 30 60; do
@@ -293,8 +295,8 @@ write_result() {
   {
     printf 'MODE=%s ACCEL=%s READY_SECONDS=%s HOME_SIZE_MB=%s MOUNTED_NONUSB=%s' \
       "$MODE" "${ACCEL:-none}" "${READY_SECONDS:-none}" "${HOME_SIZE_MB:-none}" "${MOUNTED_NONUSB:-none}"
-    printf ' SCALE=%s BOOT_COUNT=%s READY_TIMEOUT=%s SHUTDOWN_SECONDS=%s' \
-      "${SCALE:-none}" "${BOOT_COUNT:-none}" "${TIMEOUT:-none}" "${SHUTDOWN_SECONDS:-none}"
+    printf ' SCALE=%s BOOT_COUNT=%s DESKTOP_WAIT=%s READY_TIMEOUT=%s SHUTDOWN_SECONDS=%s' \
+      "${SCALE:-none}" "${BOOT_COUNT:-none}" "${DESKTOP_WAIT:-none}" "${TIMEOUT:-none}" "${SHUTDOWN_SECONDS:-none}"
     if [ "$CRASH" = 1 ]; then printf ' READY_SECONDS_BOOT2=%s' "${READY_SECONDS_BOOT2:-none}"; fi
     printf ' RESULT=%s\n' "$RESULT"
     if [ -n "$REASON" ]; then printf 'REASON=%s\n' "$REASON"; fi

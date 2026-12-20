@@ -4,7 +4,8 @@
 # Based on the prompt idea of Laszlo Szathmary (2011) as adapted in Chicago95 (GPL-3.0+).
 
 msdos_pwd() {
-  pwd | tr '/' '\\'
+  local dir=$PWD
+  printf '%s\n' "${dir//\//\\}"
 }
 
 drive_letter() {

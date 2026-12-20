@@ -217,7 +217,9 @@ def check_panel():
     check_props("xfce4-notifyd", {"/theme": "Chicago95", "/expire-timeout": "4",
                                   "/do-not-disturb": "false"}, errors)
     check_props("xfce4-session", {"/general/SaveOnExit": "false"}, errors)
-    check_props("xfce4-power-manager", {"/xfce4-power-manager/show-tray-icon": "1"}, errors)
+    check_props("xfce4-power-manager", {"/xfce4-power-manager/show-tray-icon": "1",
+                                        "/xfce4-power-manager/power-button-action": "4",
+                                        "/xfce4-power-manager/logind-handle-power-key": "false"}, errors)
     if not WHISKER_RC.is_file():
         errors.append("%s: missing" % rel(WHISKER_RC))
     else:

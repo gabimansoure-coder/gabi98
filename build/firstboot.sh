@@ -18,7 +18,10 @@ main() {
   local root_dev disk home_part
   root_dev=${GABI98_ROOT_DEV:-$(findmnt -no SOURCE /)}
   # Strip the partition suffix: sda3 -> sda, nvme0n1p3 -> nvme0n1, mmcblk0p3 -> mmcblk0.
-  disk=$(echo "$root_dev" | sed -e 's/p\{0,1\}[0-9]\{1,\}$//')
+  disk=${root_dev%"${root_dev##*[!0-9]}"}
+  case "$disk" in
+    *[0-9]p) disk=${disk%p} ;;
+  esac
   case "$disk" in
     *[0-9]) home_part="${disk}p4" ;;
     *) home_part="${disk}4" ;;

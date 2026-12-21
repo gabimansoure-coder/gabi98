@@ -1,5 +1,8 @@
 #!/bin/bash
 # Choose the UI scale from the primary monitor width: 2560 px or more gets scale 2 / 192 dpi.
+# The scale is set once per screen width: ~/.config/gabi98/hidpi.<width> records it, so a scale
+# the user picks in Control Panel survives the next login. It is set again only when the setting
+# is missing (lost in a power cut before xfconfd saved it).
 # GABI98_FAKE_WIDTH skips xrandr (tests); GABI98_DRYRUN=1 prints the commands instead of running them.
 
 width=${GABI98_FAKE_WIDTH:-}
@@ -34,9 +37,25 @@ run() {
     echo "$*"
   elif command -v "$1" >/dev/null 2>&1; then
     "$@"
+  else
+    return 1
   fi
 }
 
-run xfconf-query -c xsettings -p /Gdk/WindowScalingFactor -n -t int -s "$scale"
-run xfconf-query -c xsettings -p /Xft/DPI -n -t int -s "$dpi"
+flags=${HOME:-/home/gabi}/.config/gabi98
+flag=$flags/hidpi.$width
+if [ -e "$flag" ]; then
+  if [ "${GABI98_DRYRUN:-}" = 1 ]; then
+    echo "skip width $width (scale set before)"
+    exit 0
+  fi
+  if xfconf-query -c xsettings -p /Gdk/WindowScalingFactor > /dev/null 2>&1; then
+    exit 0
+  fi
+fi
+mkdir -p "$flags" 2>/dev/null
+
+run xfconf-query -c xsettings -p /Gdk/WindowScalingFactor -n -t int -s "$scale" &&
+  run xfconf-query -c xsettings -p /Xft/DPI -n -t int -s "$dpi" &&
+  touch "$flag" 2>/dev/null
 exit 0

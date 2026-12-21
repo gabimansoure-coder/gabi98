@@ -1,5 +1,8 @@
 #!/bin/bash
 # Paint every connected output teal (#008080) with no wallpaper, whatever its name is.
+# Each output is painted once: ~/.config/gabi98/desktop-colour.<output> records it, so a
+# backdrop the user picks later survives the next login. An output is painted again only
+# when its backdrop settings are missing (lost in a power cut before xfconfd saved them).
 # GABI98_FAKE_OUTPUTS="eDP-1-1 DP-3" skips xrandr (tests); GABI98_DRYRUN=1 prints the commands.
 
 # gabi98-ready waits for this marker before it reports the desktop as drawn.
@@ -16,19 +19,36 @@ if [ -z "$outputs" ] && command -v xrandr >/dev/null 2>&1; then
 fi
 [ -n "$outputs" ] || exit 0
 
+flags=${HOME:-/home/gabi}/.config/gabi98
+mkdir -p "$flags" 2>/dev/null
+
 run() {
   if [ "${GABI98_DRYRUN:-}" = 1 ]; then
     echo "$*"
   elif command -v "$1" >/dev/null 2>&1; then
     "$@" > /dev/null 2>&1
+  else
+    return 1
   fi
+}
+
+# True when this output's backdrop colour is already in xfconf (always true in a dry run).
+has_backdrop() { # BASE
+  [ "${GABI98_DRYRUN:-}" = 1 ] && return 0
+  xfconf-query -c xfce4-desktop -p "$1/rgba1" > /dev/null 2>&1
 }
 
 for name in $outputs; do
   base=/backdrop/screen0/monitor$name/workspace0
-  run xfconf-query -c xfce4-desktop -p "$base/color-style" --create -t int -s 0
-  run xfconf-query -c xfce4-desktop -p "$base/image-style" --create -t int -s 0
-  run xfconf-query -c xfce4-desktop -p "$base/rgba1" --create -t double -s 0 -t double -s 0.5 -t double -s 0.5 -t double -s 1
-  run xfconf-query -c xfce4-desktop -p "$base/last-image" --create -t string -s ""
+  flag=$flags/desktop-colour.$name
+  if [ -e "$flag" ] && has_backdrop "$base"; then
+    if [ "${GABI98_DRYRUN:-}" = 1 ]; then echo "skip $name (painted before)"; fi
+    continue
+  fi
+  run xfconf-query -c xfce4-desktop -p "$base/color-style" --create -t int -s 0 &&
+    run xfconf-query -c xfce4-desktop -p "$base/image-style" --create -t int -s 0 &&
+    run xfconf-query -c xfce4-desktop -p "$base/rgba1" --create -t double -s 0 -t double -s 0.5 -t double -s 0.5 -t double -s 1 &&
+    run xfconf-query -c xfce4-desktop -p "$base/last-image" --create -t string -s "" &&
+    touch "$flag" 2>/dev/null
 done
 exit 0

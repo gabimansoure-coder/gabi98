@@ -7,5 +7,6 @@
     <property name="lid-action-on-battery" type="uint" value="1"/>
     <property name="power-button-action" type="uint" value="4"/>
     <property name="logind-handle-power-key" type="bool" value="false"/>
+    <property name="lock-screen-suspend-hibernate" type="bool" value="false"/>
   </property>
 </channel>

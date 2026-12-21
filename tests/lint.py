@@ -167,7 +167,7 @@ def check_panel():
         "/plugins/plugin-5": "systray", "/plugins/plugin-17": "xkb", "/plugins/plugin-12": "clock",
         "/plugins/plugin-12/digital-format": "%I:%M %p",
         # time only, one line (3 = CLOCK_PLUGIN_DIGITAL_FORMAT_TIME in xfce4-panel 4.20)
-        "/plugins/plugin-12/digital-layout": "3", "/plugins/plugin-12/digital-time-format": "%I:%M %p",
+        "/plugins/plugin-12/digital-layout": "3", "/plugins/plugin-12/digital-time-format": "%-I:%M %p",
         # language as theme-font text, "EN"/"AR"/"HE" (2 = system font, 1 = language name)
         "/plugins/plugin-17/display-type": "2", "/plugins/plugin-17/display-name": "1",
         "/panels/panel-1/position": "p=8;x=0;y=0", "/panels/panel-1/position-locked": "true",
@@ -220,7 +220,9 @@ def check_panel():
     check_props("xfce4-session", {"/general/SaveOnExit": "false"}, errors)
     check_props("xfce4-power-manager", {"/xfce4-power-manager/show-tray-icon": "1",
                                         "/xfce4-power-manager/power-button-action": "4",
-                                        "/xfce4-power-manager/logind-handle-power-key": "false"}, errors)
+                                        "/xfce4-power-manager/logind-handle-power-key": "false",
+                                        # autologin: closing the lid must not end at a password prompt
+                                        "/xfce4-power-manager/lock-screen-suspend-hibernate": "false"}, errors)
     if WHISKER_RC.exists():
         errors.append("%s: must not exist (Whisker settings live in xfce4-panel.xml)" % rel(WHISKER_RC))
     if props:

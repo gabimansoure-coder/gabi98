@@ -18,13 +18,18 @@ desktop_mapped() {
   done
   return 1
 }
+# gabi98-desktop-colour (autostart) rewrites the backdrop properties about 3 s into the
+# session and xfdesktop repaints after each (black in between); it leaves a marker when done.
+colour_done() {
+  [ -e "${XDG_RUNTIME_DIR:-/tmp}/gabi98-desktop-colour.done" ]
+}
 desktop_wait=none
 if [ -n "${DISPLAY:-}" ] && command -v xwininfo >/dev/null 2>&1; then
   desktop_wait=timeout
   for i in $(seq 0 30); do
-    if desktop_mapped; then
+    if desktop_mapped && colour_done; then
       desktop_wait=$i
-      sleep 1 # let it paint
+      sleep 2 # let it paint
       break
     fi
     sleep 1

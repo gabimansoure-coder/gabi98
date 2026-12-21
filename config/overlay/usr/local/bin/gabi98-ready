@@ -83,8 +83,18 @@ case "$scale" in
   *) scale=1 ;;
 esac
 
-report=$(printf 'DESKTOP_READY\nDESKTOP_WAIT=%s\nHOME_SIZE_MB=%s\nMOUNTED_NONUSB=%s\nSCALE=%s\nBOOT_COUNT=%s\n' \
-  "$desktop_wait" "$home_mb" "$nonusb" "$scale" "$count")
+# Start button title as Whisker reads it from xfconf, and whether the old per-user
+# rc file (which Whisker would migrate over xfconf) exists.
+start_title=
+if command -v xfconf-query >/dev/null 2>&1; then
+  start_title=$(xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-title 2>/dev/null)
+fi
+[ -n "$start_title" ] || start_title=none
+whisker_user_rc=0
+if [ -e "$home_dir/.config/xfce4/panel/whiskermenu-1.rc" ]; then whisker_user_rc=1; fi
+
+report=$(printf 'DESKTOP_READY\nDESKTOP_WAIT=%s\nHOME_SIZE_MB=%s\nMOUNTED_NONUSB=%s\nSCALE=%s\nSTART_TITLE=%s\nWHISKER_USER_RC=%s\nBOOT_COUNT=%s\n' \
+  "$desktop_wait" "$home_mb" "$nonusb" "$scale" "$start_title" "$whisker_user_rc" "$count")
 
 printf '%s\n' "$report" > /tmp/gabi98-ready
 if [ -e /dev/ttyS0 ]; then

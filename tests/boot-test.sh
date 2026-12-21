@@ -5,6 +5,7 @@
 #   --crash  (uefi only): hard power-off after READY, boot again, expect BOOT_COUNT=2
 #   --resize (bios only): boot a 32 GiB overlay, expect HOME_SIZE_MB >= 14000
 # The base image is never written: every boot runs on a qcow2 overlay in OUTDIR.
+# Every READY must report START_TITLE=Start and WHISKER_USER_RC=0 (gabi98-ready).
 # Writes OUTDIR/serial.log, OUTDIR/shot-{10,30,60,ready,shutdown}.png, OUTDIR/result.txt;
 # uefi-sb mode also opens Mousepad (Ctrl+Alt+N) and checks OUTDIR/shot-window.png --titlebar.
 # Environment: GABI98_READY_TIMEOUT (default 90 s with KVM, 600 s with TCG),
@@ -41,6 +42,8 @@ MOUNTED_NONUSB=''
 SCALE=''
 BOOT_COUNT=''
 DESKTOP_WAIT=''
+START_TITLE=''
+WHISKER_USER_RC=''
 SHUTDOWN_SECONDS=''
 RESULT=FAIL
 REASON=''
@@ -204,7 +207,9 @@ wait_ready() {
   SCALE=$(serial_value SCALE)
   BOOT_COUNT=$(serial_value BOOT_COUNT)
   DESKTOP_WAIT=$(serial_value DESKTOP_WAIT)
-  log "ready report: DESKTOP_WAIT=$DESKTOP_WAIT HOME_SIZE_MB=$HOME_SIZE_MB MOUNTED_NONUSB=$MOUNTED_NONUSB SCALE=$SCALE BOOT_COUNT=$BOOT_COUNT"
+  START_TITLE=$(serial_value START_TITLE)
+  WHISKER_USER_RC=$(serial_value WHISKER_USER_RC)
+  log "ready report: DESKTOP_WAIT=$DESKTOP_WAIT HOME_SIZE_MB=$HOME_SIZE_MB MOUNTED_NONUSB=$MOUNTED_NONUSB SCALE=$SCALE START_TITLE=$START_TITLE WHISKER_USER_RC=$WHISKER_USER_RC BOOT_COUNT=$BOOT_COUNT"
   screenshot "${PREFIX}ready" || die "could not take ${PREFIX}ready"
   # The 60 s picture is part of the record even when READY came earlier,
   # except on the crash run's first boot, which must lose power right after READY.
@@ -223,6 +228,9 @@ check_desktop() {
   python3 "$HERE/check-screenshot.py" "$OUT/${PREFIX}ready.png" --desktop \
     || die "${PREFIX}ready.png is not the Win98 desktop"
   [ "$MOUNTED_NONUSB" = 0 ] || die "MOUNTED_NONUSB=$MOUNTED_NONUSB: a disk of the host PC was mounted"
+  # Whisker reads the Start button from xfconf; a per-user rc would be migrated over it.
+  [ "$START_TITLE" = Start ] || die "START_TITLE=$START_TITLE: the Start button lost its title"
+  [ "$WHISKER_USER_RC" = 0 ] || die "WHISKER_USER_RC=$WHISKER_USER_RC: a per-user whiskermenu-1.rc exists"
 }
 
 # do_shutdown: ACPI power button, expect the orange-on-black shutdown screen and QEMU to exit.
@@ -328,6 +336,7 @@ write_result() {
       "$MODE" "${ACCEL:-none}" "${READY_SECONDS:-none}" "${HOME_SIZE_MB:-none}" "${MOUNTED_NONUSB:-none}"
     printf ' SCALE=%s BOOT_COUNT=%s DESKTOP_WAIT=%s READY_TIMEOUT=%s SHUTDOWN_SECONDS=%s' \
       "${SCALE:-none}" "${BOOT_COUNT:-none}" "${DESKTOP_WAIT:-none}" "${TIMEOUT:-none}" "${SHUTDOWN_SECONDS:-none}"
+    printf ' START_TITLE=%s WHISKER_USER_RC=%s' "${START_TITLE:-none}" "${WHISKER_USER_RC:-none}"
     if [ "$CRASH" = 1 ]; then printf ' READY_SECONDS_BOOT2=%s' "${READY_SECONDS_BOOT2:-none}"; fi
     printf ' RESULT=%s\n' "$RESULT"
     if [ -n "$REASON" ]; then printf 'REASON=%s\n' "$REASON"; fi

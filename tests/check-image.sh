@@ -99,6 +99,30 @@ assert_grub_efi() {
   pass "stub ${stub#"$ESP"/} uses search.fs_uuid"
 }
 
+assert_efi_refresh() {
+  local grub want got
+  [ -f "$ROOT/etc/apt/apt.conf.d/90gabi98-refresh-efi" ] || fail "apt hook 90gabi98-refresh-efi missing"
+  grep -q 'DPkg::Post-Invoke.*/usr/local/sbin/gabi98-refresh-efi' "$ROOT/etc/apt/apt.conf.d/90gabi98-refresh-efi" \
+    || fail "90gabi98-refresh-efi does not run gabi98-refresh-efi after dpkg"
+  pass "apt hook 90gabi98-refresh-efi present"
+  [ -f "$ROOT/usr/local/sbin/gabi98-refresh-efi" ] && [ -x "$ROOT/usr/local/sbin/gabi98-refresh-efi" ] \
+    || fail "/usr/local/sbin/gabi98-refresh-efi missing or not executable"
+  pass "/usr/local/sbin/gabi98-refresh-efi executable"
+  grub=$(resolve_in_root /usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed)
+  [ -f "$grub" ] || fail "/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed missing in the image"
+  want=$(sha256sum < "$grub" | cut -d' ' -f1)
+  got=$(sha256sum < "$ESP/EFI/BOOT/grubx64.efi" | cut -d' ' -f1)
+  [ "$got" = "$want" ] || fail "EFI/BOOT/grubx64.efi ($got) is not the image's grubx64.efi.signed ($want)"
+  pass "EFI/BOOT/grubx64.efi is grubx64.efi.signed ($want)"
+}
+
+assert_tlp() {
+  local f=$ROOT/etc/tlp.d/10-gabi98.conf
+  [ -f "$f" ] || fail "/etc/tlp.d/10-gabi98.conf missing"
+  grep -qx 'USB_AUTOSUSPEND=0' "$f" || fail "/etc/tlp.d/10-gabi98.conf lacks USB_AUTOSUSPEND=0"
+  pass "tlp USB_AUTOSUSPEND=0"
+}
+
 assert_hostname() {
   [ "$(cat "$ROOT/etc/hostname")" = "GABI-98" ] || fail "/etc/hostname is not GABI-98"
   pass "/etc/hostname GABI-98"
@@ -227,6 +251,8 @@ main() {
   mount_parts
   assert_shim
   assert_grub_efi
+  assert_efi_refresh
+  assert_tlp
   assert_hostname
   assert_adjtime
   assert_firstboot

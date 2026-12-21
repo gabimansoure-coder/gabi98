@@ -1,0 +1,46 @@
+#!/bin/bash
+# Keep the stick's EFI boot files in step with the installed shim-signed and
+# grub-efi-amd64-signed packages. Run by apt (DPkg::Post-Invoke) after every dpkg run.
+# Does nothing unless /boot/efi is mounted and holds EFI/BOOT/BOOTX64.EFI; reinstalls
+# only when a file differs. Never writes firmware boot entries (--no-nvram). Always exits 0.
+
+ESP=/boot/efi
+BOOT=$ESP/EFI/BOOT
+SHIM=/usr/lib/shim/shimx64.efi.signed
+GRUB=/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed
+
+say() {
+  echo "gabi98-refresh-efi: $*" >&2
+  logger -t gabi98-refresh-efi -- "$*" 2>/dev/null
+  return 0
+}
+
+sha_of() { # FILE -> sha256, empty when unreadable
+  sha256sum < "$1" 2>/dev/null | cut -d' ' -f1
+}
+
+main() {
+  mountpoint -q "$ESP" 2>/dev/null || return 0
+  [ -f "$BOOT/BOOTX64.EFI" ] || return 0
+  if [ ! -f "$SHIM" ] || [ ! -f "$GRUB" ]; then
+    say "shim or signed GRUB not installed; EFI boot files left as they are"
+    return 0
+  fi
+  if [ "$(sha_of "$SHIM")" = "$(sha_of "$BOOT/BOOTX64.EFI")" ] &&
+    [ "$(sha_of "$GRUB")" = "$(sha_of "$BOOT/grubx64.efi")" ]; then
+    say "EFI boot files are current"
+    return 0
+  fi
+  say "shim or GRUB changed; refreshing $BOOT"
+  local out
+  if out=$(grub-install --target=x86_64-efi --efi-directory="$ESP" --bootloader-id=debian \
+    --removable --uefi-secure-boot --no-nvram 2>&1); then
+    say "EFI boot files refreshed"
+  else
+    say "grub-install failed: $(printf '%s' "$out" | tail -n 3 | tr '\n' ' ')"
+  fi
+  return 0
+}
+
+main "$@"
+exit 0

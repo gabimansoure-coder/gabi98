@@ -123,6 +123,17 @@ install_grub() {
   find /boot/efi -type f
 }
 
+# The apt hook that refreshes EFI/BOOT after shim/GRUB upgrades must find a fresh
+# build current and change nothing.
+check_efi_refresh() {
+  local out
+  log "EFI refresh hook (no-op on a fresh build)"
+  [ -x /usr/local/sbin/gabi98-refresh-efi ] || die "/usr/local/sbin/gabi98-refresh-efi missing"
+  out=$(/usr/local/sbin/gabi98-refresh-efi 2>&1)
+  echo "$out"
+  grep -q 'EFI boot files are current' <<<"$out" || die "gabi98-refresh-efi was not a no-op"
+}
+
 reset_identity() {
   log "machine identity and apt caches"
   truncate -s0 /etc/machine-id
@@ -144,6 +155,7 @@ main() {
   enable_services
   configure_plymouth
   install_grub
+  check_efi_refresh
   reset_identity
 }
 

@@ -297,13 +297,6 @@ do_crash() {
 # WINDOW_WAIT s after the key, then every 2 s up to WINDOW_LIMIT s.
 do_window() {
   local t0 el
-  local k i=0
-  for k in ctrl-alt-t meta_l esc ctrl-esc esc alt-f2 esc alt-f3 esc; do
-    i=$((i + 1))
-    monitor_cmd "sendkey $k" || true
-    sleep 5
-    screenshot "diag-$i-$k" || true
-  done
   log "sendkey ctrl-alt-n (Mousepad)"
   monitor_cmd "sendkey ctrl-alt-n" || die "monitor not reachable for sendkey"
   t0=$(now)

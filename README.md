@@ -21,3 +21,11 @@ itself, so rewriting a Gabi98 stick is never needed for updates, and it erases
 the user's files on it (the Mac sees only the stick's boot partition, not them).
 
 **Guide:** teacher guide in Arabic: [اقرأني.md](اقرأني.md)
+
+## License
+
+The scripts, configuration, patches and generated assets in this repository
+are released under the GNU General Public License, version 3 or later
+(see `LICENSE`). The Chicago95 theme components that the build installs keep
+their own licences (GPL-3.0-or-later for the theme, MIT for parts) and the
+bundled fonts carry their own; `config/chicago95-98/SOURCES.md` lists them.

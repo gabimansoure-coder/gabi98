@@ -4,3 +4,5 @@
 work/
 __pycache__/
 .DS_Store
+# iCloud / Finder conflict copies ("name 2.ext") must never enter the image
+* 2.*

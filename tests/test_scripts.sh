@@ -241,7 +241,7 @@ assert_contains "$OUT" "type ERASE" "non-empty removable asks for ERASE"
 mk_scenario "$TMP/du-unreadable" $((32 * GB)) Removable "$TMP/vol-locked"
 mkdir -p "$TMP/vol-locked"; touch "$TMP/vol-locked/x"; chmod 000 "$TMP/vol-locked"
 FAKE_DU_DIR="$TMP/du-unreadable" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
-if [ "$(ls "$TMP/vol-locked" 2>/dev/null | wc -l)" -ne 0 ]; then
+if [ -n "$(find "$TMP/vol-locked" -mindepth 1 -maxdepth 1 2>/dev/null)" ]; then
   echo "skip - running as a user that can read mode 000 folders"
 else
   if [ "$RC" -eq 2 ]; then pass "unreadable volume: YES refused"; else fail "unreadable exit $RC"; fi

@@ -1,2 +1,11 @@
 # Disable overlay scrollbars: classic scrollbars stay visible.
 export GTK_OVERLAY_SCROLLING=0
+
+# A power cut can leave the Start menu settings empty (Whisker rewrites its rc
+# in place), and the button then comes back without "Start" and with the stock
+# icon: restore the shipped file before the panel starts.
+gabi98_rc=$HOME/.config/xfce4/panel/whiskermenu-1.rc
+if ! grep -q '^button-title=' "$gabi98_rc" 2>/dev/null; then
+  mkdir -p "${gabi98_rc%/*}" && cp /etc/skel/.config/xfce4/panel/whiskermenu-1.rc "$gabi98_rc"
+fi
+unset gabi98_rc

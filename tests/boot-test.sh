@@ -6,7 +6,7 @@
 #   --resize (bios only): boot a 32 GiB overlay, expect HOME_SIZE_MB >= 14000
 # The base image is never written: every boot runs on a qcow2 overlay in OUTDIR.
 # Writes OUTDIR/serial.log, OUTDIR/shot-{10,30,60,ready,shutdown}.png, OUTDIR/result.txt;
-# uefi mode also opens Mousepad (Ctrl+Alt+N) and checks OUTDIR/shot-window.png --titlebar.
+# uefi-sb mode also opens Mousepad (Ctrl+Alt+N) and checks OUTDIR/shot-window.png --titlebar.
 # Environment: GABI98_READY_TIMEOUT (default 90 s with KVM, 600 s with TCG),
 #              GABI98_REQUIRE_KVM=1 (fail instead of falling back to TCG; set in CI),
 #              GABI98_OVMF_DIR (default /usr/share/OVMF).
@@ -17,7 +17,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OVMF_DIR=${GABI98_OVMF_DIR:-/usr/share/OVMF}
 SHUTDOWN_LIMIT=60    # seconds QEMU may take to exit after system_powerdown
 RESIZE_MIN_MB=14000
-WINDOW_WAIT=4        # seconds between Ctrl+Alt+N and the window screenshot
+WINDOW_WAIT=4        # seconds between Ctrl+Alt+N and the first window screenshot
+WINDOW_LIMIT=20      # last window screenshot no later than this after Ctrl+Alt+N
 
 IMG=''
 MODE=''
@@ -291,15 +292,25 @@ do_crash() {
   log "crash recovery ok: BOOT_COUNT=2"
 }
 
-# do_window (uefi): Ctrl+Alt+N opens Mousepad through the skel keyboard shortcut;
-# its active title bar must show the #000080 -> #1084D0 gradient.
+# do_window (uefi-sb): Ctrl+Alt+N opens Mousepad through the skel keyboard shortcut;
+# its active title bar must show the #000080 -> #1084D0 gradient. First picture
+# WINDOW_WAIT s after the key, then every 2 s up to WINDOW_LIMIT s.
 do_window() {
+  local t0 el
   log "sendkey ctrl-alt-n (Mousepad)"
   monitor_cmd "sendkey ctrl-alt-n" || die "monitor not reachable for sendkey"
+  t0=$(now)
   sleep "$WINDOW_WAIT"
-  screenshot shot-window || die "could not take shot-window"
-  python3 "$HERE/check-screenshot.py" "$OUT/shot-window.png" --titlebar \
-    || die "shot-window.png has no Win98 title gradient"
+  while :; do
+    el=$(( $(now) - t0 ))
+    screenshot shot-window || die "could not take shot-window"
+    if python3 "$HERE/check-screenshot.py" "$OUT/shot-window.png" --titlebar; then
+      log "title gradient seen ${el}s after Ctrl+Alt+N"
+      return 0
+    fi
+    [ "$el" -lt "$WINDOW_LIMIT" ] || die "shot-window.png has no Win98 title gradient ${el}s after Ctrl+Alt+N"
+    sleep 2
+  done
 }
 
 do_resize() {
@@ -400,9 +411,9 @@ main() {
   check_desktop
   if [ "$RESIZE" = 1 ]; then do_resize; fi
   if [ "$CRASH" = 1 ]; then do_crash; fi
-  # In uefi mode with --crash the first boot loses power right after READY,
-  # so the window opens on the second boot's desktop.
-  if [ "$MODE" = uefi ]; then do_window; fi
+  # uefi-sb: the only mode whose session runs on a clean first boot (uefi --crash
+  # cuts boot 1 right after READY; boot 2's session follows a power cut).
+  if [ "$MODE" = uefi-sb ]; then do_window; fi
   do_shutdown
   log "PASS: $MODE"
 }

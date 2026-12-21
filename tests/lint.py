@@ -217,6 +217,12 @@ def check_panel():
         colours = [v for k, v in dprops.items() if k.endswith("/rgba1")]
         if not colours or any([float(x) for x in c] != [0.0, 0.5, 0.5, 1.0] for c in colours):
             errors.append("%s: rgba1 must be 0,0.5,0.5,1 (#008080)" % rel(desk))
+    # libxfce4ui 4.20 wipes /commands/custom at login unless override is true
+    check_props("xfce4-keyboard-shortcuts", {
+        "/commands/custom/override": "true",
+        "/commands/custom/Super_L": "xfce4-popup-whiskermenu",
+        "/commands/custom/<Primary><Alt>n": "mousepad",
+        "/commands/custom/<Primary><Alt>t": "exo-open --launch TerminalEmulator"}, errors)
     check_props("thunar", {"/default-view": "ThunarDetailsView"}, errors)
     check_props("xfce4-notifyd", {"/theme": "Chicago95", "/expire-timeout": "4",
                                   "/do-not-disturb": "false"}, errors)

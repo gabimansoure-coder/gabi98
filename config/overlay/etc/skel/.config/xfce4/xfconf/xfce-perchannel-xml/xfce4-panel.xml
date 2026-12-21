@@ -35,7 +35,79 @@
     </property>
   </property>
   <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="whiskermenu"/>
+    <!-- Whisker 2.9 reads its settings from these xfconf properties; nothing to migrate at login. -->
+    <property name="plugin-1" type="string" value="whiskermenu">
+      <property name="favorites" type="array">
+        <value type="string" value="firefox-esr.desktop"/>
+        <value type="string" value="thunar.desktop"/>
+        <value type="string" value="org.xfce.mousepad.desktop"/>
+        <value type="string" value="mtpaint.desktop"/>
+        <value type="string" value="galculator.desktop"/>
+        <value type="string" value="org.gnome.Mines.desktop"/>
+        <value type="string" value="sol.desktop"/>
+      </property>
+      <property name="button-title" type="string" value="Start"/>
+      <property name="button-icon" type="string" value="/usr/share/gabi98/start-button.png"/>
+      <property name="button-single-row" type="bool" value="false"/>
+      <property name="show-button-title" type="bool" value="true"/>
+      <property name="show-button-icon" type="bool" value="true"/>
+      <property name="launcher-show-name" type="bool" value="true"/>
+      <property name="launcher-show-description" type="bool" value="false"/>
+      <property name="launcher-show-tooltip" type="bool" value="true"/>
+      <property name="launcher-icon-size" type="int" value="1"/>
+      <property name="hover-switch-category" type="bool" value="false"/>
+      <property name="category-show-name" type="bool" value="true"/>
+      <property name="category-icon-size" type="int" value="0"/>
+      <property name="sort-categories" type="bool" value="false"/>
+      <property name="view-mode" type="int" value="2"/>
+      <property name="default-category" type="int" value="0"/>
+      <property name="recent-items-max" type="int" value="10"/>
+      <property name="favorites-in-recent" type="bool" value="false"/>
+      <property name="position-search-alternate" type="bool" value="false"/>
+      <property name="position-commands-alternate" type="bool" value="true"/>
+      <property name="position-categories-alternate" type="bool" value="false"/>
+      <property name="stay-on-focus-out" type="bool" value="false"/>
+      <property name="confirm-session-command" type="bool" value="true"/>
+      <property name="menu-width" type="int" value="416"/>
+      <property name="menu-height" type="int" value="383"/>
+      <property name="menu-opacity" type="int" value="100"/>
+      <property name="command-settings" type="string" value="xfce4-settings-manager"/>
+      <property name="show-command-settings" type="bool" value="true"/>
+      <property name="command-lockscreen" type="string" value="xflock4"/>
+      <property name="show-command-lockscreen" type="bool" value="false"/>
+      <property name="command-switchuser" type="string" value="dm-tool switch-to-greeter"/>
+      <property name="show-command-switchuser" type="bool" value="false"/>
+      <property name="command-logoutuser" type="string" value="xfce4-session-logout --logout --fast"/>
+      <property name="show-command-logoutuser" type="bool" value="false"/>
+      <property name="command-restart" type="string" value="xfce4-session-logout --reboot --fast"/>
+      <property name="show-command-restart" type="bool" value="true"/>
+      <property name="command-shutdown" type="string" value="xfce4-session-logout --halt"/>
+      <property name="show-command-shutdown" type="bool" value="true"/>
+      <property name="command-suspend" type="string" value="xfce4-session-logout --suspend"/>
+      <property name="show-command-suspend" type="bool" value="false"/>
+      <property name="command-hibernate" type="string" value="xfce4-session-logout --hibernate"/>
+      <property name="show-command-hibernate" type="bool" value="false"/>
+      <property name="command-logout" type="string" value="xfce4-session-logout"/>
+      <property name="show-command-logout" type="bool" value="true"/>
+      <property name="command-menueditor" type="string" value="menulibre"/>
+      <property name="show-command-menueditor" type="bool" value="false"/>
+      <property name="command-profile" type="string" value="mugshot"/>
+      <property name="show-command-profile" type="bool" value="false"/>
+      <property name="search-actions" type="int" value="2">
+        <property name="action-0" type="empty">
+          <property name="name" type="string" value="Run in Terminal"/>
+          <property name="pattern" type="string" value="!"/>
+          <property name="command" type="string" value="exo-open --launch TerminalEmulator %s"/>
+          <property name="regex" type="bool" value="false"/>
+        </property>
+        <property name="action-1" type="empty">
+          <property name="name" type="string" value="Search for files"/>
+          <property name="pattern" type="string" value="-"/>
+          <property name="command" type="string" value="catfish --path=~ --start %s"/>
+          <property name="regex" type="bool" value="false"/>
+        </property>
+      </property>
+    </property>
     <property name="plugin-2" type="string" value="separator">
       <property name="expand" type="bool" value="false"/>
       <property name="style" type="uint" value="0"/>

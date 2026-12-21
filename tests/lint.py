@@ -112,7 +112,10 @@ def check_xkb():
     return ["%s: missing %s" % (rel(XKB_FILE), s) for s in ("us,ara,il", "grp:alt_shift_toggle") if s not in text]
 
 XFCONF = OVERLAY / "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml"
+# Whisker 2.9 keeps its settings in xfconf under /plugins/plugin-1; a user rc file
+# (this old save location) would be migrated and deleted at login, so none is shipped.
 WHISKER_RC = OVERLAY / "etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
+WHISKER_BASE = "/plugins/plugin-1/"
 PLUGIN_IDS = [1, 2, 14, 16, 9, 13, 3, 4, 5, 17, 10, 11, 12]
 # Icon names that exist in the Chicago95 icon theme (checked against pinned commit 5da19b8).
 CHICAGO_ICONS = {
@@ -139,18 +142,6 @@ def xfconf_props(path):
 
     walk(ET.parse(path).getroot(), "")
     return out
-
-
-def read_rc(path):
-    """Top-level key=value pairs of an rc file (before the first [section])."""
-    kv = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("["):
-            break
-        if "=" in line:
-            k, v = line.split("=", 1)
-            kv[k] = v
-    return kv
 
 
 def check_props(name, expected, errors):
@@ -230,10 +221,9 @@ def check_panel():
     check_props("xfce4-power-manager", {"/xfce4-power-manager/show-tray-icon": "1",
                                         "/xfce4-power-manager/power-button-action": "4",
                                         "/xfce4-power-manager/logind-handle-power-key": "false"}, errors)
-    if not WHISKER_RC.is_file():
-        errors.append("%s: missing" % rel(WHISKER_RC))
-    else:
-        rc = read_rc(WHISKER_RC)
+    if WHISKER_RC.exists():
+        errors.append("%s: must not exist (Whisker settings live in xfce4-panel.xml)" % rel(WHISKER_RC))
+    if props:
         pinned = {"button-title": "Start", "show-button-title": "true", "show-button-icon": "true",
                   "button-icon": "/usr/share/gabi98/start-button.png",
                   "view-mode": "2", "menu-width": "416", "menu-height": "383",
@@ -248,12 +238,14 @@ def check_panel():
                   "show-command-profile": "false",
                   "command-shutdown": "xfce4-session-logout --halt"}
         for k, v in pinned.items():
-            if rc.get(k) != v:
-                errors.append("%s: %s is %r, expected %r" % (rel(WHISKER_RC), k, rc.get(k), v))
-        want = ("firefox-esr.desktop,thunar.desktop,org.xfce.mousepad.desktop,mtpaint.desktop,"
-                "galculator.desktop,org.gnome.Mines.desktop,sol.desktop")
-        if rc.get("favorites") != want:
-            errors.append("%s: favorites is %r, expected %r" % (rel(WHISKER_RC), rc.get("favorites"), want))
+            if props.get(WHISKER_BASE + k) != v:
+                errors.append("%s: %s%s is %r, expected %r" % (rel(panel), WHISKER_BASE, k,
+                                                             props.get(WHISKER_BASE + k), v))
+        want = ["firefox-esr.desktop", "thunar.desktop", "org.xfce.mousepad.desktop", "mtpaint.desktop",
+                "galculator.desktop", "org.gnome.Mines.desktop", "sol.desktop"]
+        if props.get(WHISKER_BASE + "favorites") != want:
+            errors.append("%s: %sfavorites is %r, expected %r" % (rel(panel), WHISKER_BASE,
+                                                                props.get(WHISKER_BASE + "favorites"), want))
     for p in files(OVERLAY, ["*.desktop"]):
         for line in p.read_text(encoding="utf-8").splitlines():
             if line.startswith("Icon="):

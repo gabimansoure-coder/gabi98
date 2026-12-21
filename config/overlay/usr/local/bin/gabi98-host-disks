@@ -31,8 +31,25 @@ choice=$(zenity --list --title="Host Disks" --text="Choose a disk to open (read 
   --print-column=1 --width=520 --height=320 "${rows[@]}" 2>/dev/null) || exit 0
 [ -n "$choice" ] || exit 0
 
-out=$(udisksctl mount -b "/dev/$choice" -o ro 2>&1)
+# Already mounted (outside this menu): open it only if every mount of it is read only.
 mountpoint=$(findmnt -rn -o TARGET -S "/dev/$choice" 2>/dev/null | head -n 1)
+if [ -n "$mountpoint" ]; then
+  writable=0
+  while read -r opts; do
+    case ",$opts," in
+      *,ro,*) ;;
+      *) writable=1 ;;
+    esac
+  done < <(findmnt -rn -o OPTIONS -S "/dev/$choice" 2>/dev/null)
+  if [ "$writable" = 1 ]; then
+    zenity --error --title="Host Disks" --text="This disk is already open with write access, so it is not opened here. Restart the computer and open it again from Host Disks." 2>/dev/null
+    exit 0
+  fi
+  out=
+else
+  out=$(udisksctl mount -b "/dev/$choice" -o ro 2>&1)
+  mountpoint=$(findmnt -rn -o TARGET -S "/dev/$choice" 2>/dev/null | head -n 1)
+fi
 mountpoint=$(printf '%b' "$mountpoint")
 if [ -z "$mountpoint" ]; then
   zenity --error --title="Host Disks" --text="Could not open the disk: $out" 2>/dev/null

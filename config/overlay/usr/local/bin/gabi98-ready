@@ -78,6 +78,26 @@ if command -v findmnt >/dev/null 2>&1 && command -v udevadm >/dev/null 2>&1; the
   done < <(findmnt -rn -o SOURCE,TARGET 2>/dev/null)
 fi
 
+# Whole disks of the host PC (not on the USB bus, not the stick) that udisks hides
+# (HintIgnore), so the file manager neither lists nor mounts them.
+hidden=0
+if command -v lsblk >/dev/null 2>&1 && command -v udisksctl >/dev/null 2>&1; then
+  stick=$(lsblk -no PKNAME "$(findmnt -no SOURCE / 2>/dev/null)" 2>/dev/null | head -n 1)
+  while read -r name type; do
+    [ "$type" = disk ] || continue
+    case "$name" in
+      loop* | zram* | ram*) continue ;;
+    esac
+    [ "$name" != "$stick" ] || continue
+    if udevadm info -q property -n "/dev/$name" 2>/dev/null | grep -q '^ID_BUS=usb$'; then
+      continue
+    fi
+    if udisksctl info -b "/dev/$name" 2>/dev/null | grep -q 'HintIgnore:[[:space:]]*true'; then
+      hidden=$((hidden + 1))
+    fi
+  done < <(lsblk -drno NAME,TYPE 2>/dev/null)
+fi
+
 # UI scale chosen by gabi98-hidpi.
 scale=1
 if command -v xfconf-query >/dev/null 2>&1; then
@@ -98,8 +118,8 @@ fi
 whisker_user_rc=0
 if [ -e "$home_dir/.config/xfce4/panel/whiskermenu-1.rc" ]; then whisker_user_rc=1; fi
 
-report=$(printf 'DESKTOP_READY\nDESKTOP_WAIT=%s\nHOME_SIZE_MB=%s\nMOUNTED_NONUSB=%s\nSCALE=%s\nSTART_TITLE=%s\nWHISKER_USER_RC=%s\nBOOT_COUNT=%s\n' \
-  "$desktop_wait" "$home_mb" "$nonusb" "$scale" "$start_title" "$whisker_user_rc" "$count")
+report=$(printf 'DESKTOP_READY\nDESKTOP_WAIT=%s\nHOME_SIZE_MB=%s\nMOUNTED_NONUSB=%s\nHOSTDISK_HIDDEN=%s\nSCALE=%s\nSTART_TITLE=%s\nWHISKER_USER_RC=%s\nBOOT_COUNT=%s\n' \
+  "$desktop_wait" "$home_mb" "$nonusb" "$hidden" "$scale" "$start_title" "$whisker_user_rc" "$count")
 
 printf '%s\n' "$report" > /tmp/gabi98-ready
 if [ -e /dev/ttyS0 ]; then

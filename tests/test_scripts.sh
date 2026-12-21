@@ -168,59 +168,87 @@ export GABI98_FAKE_IMG_SIZE=$IMG17
 
 # (a) internal disk refused
 FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='' run_wu x.img.xz disk0 --dry-run
-[ "$RC" -eq 2 ] && pass "write-usb refuses disk0 with exit 2" || fail "write-usb disk0 exit $RC"
+if [ "$RC" -eq 2 ]; then pass "write-usb refuses disk0 with exit 2"; else
+  fail "write-usb disk0 exit $RC"
+fi
 assert_contains "$OUT" "refused: internal disk" "write-usb disk0 message"
 
 # (b) disk smaller than the image
 FAKE_DU_DIR="$TMP/du-small" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz disk4 --dry-run
-[ "$RC" -eq 2 ] && pass "write-usb refuses 8 GB disk with exit 2" || fail "write-usb small exit $RC"
+if [ "$RC" -eq 2 ]; then pass "write-usb refuses 8 GB disk with exit 2"; else
+  fail "write-usb small exit $RC"
+fi
 assert_contains "$OUT" "refused: disk too small" "write-usb small message"
 
 # (c) plain removable 32 GB stick: YES is enough, commands printed, nothing executed
 rm -f "$TMP/du-stick/unexpected"
 FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
-[ "$RC" -eq 0 ] && pass "write-usb stick dry-run exits 0" || { fail "write-usb stick exit $RC"; echo "$OUT"; }
+if [ "$RC" -eq 0 ]; then pass "write-usb stick dry-run exits 0"; else
+  fail "write-usb stick exit $RC";
+  echo "$OUT";
+fi
 assert_contains "$OUT" "dd of=/dev/rdisk4 bs=4m" "write-usb prints the dd command"
 assert_contains "$OUT" "diskutil unmountDisk force /dev/disk4" "write-usb prints unmount"
 assert_contains "$OUT" "diskutil eject /dev/disk4" "write-usb prints eject"
 assert_not_contains "$OUT" "type ERASE" "plain stick does not ask for ERASE"
-[ ! -e "$TMP/du-stick/unexpected" ] && pass "dry-run never unmounts or ejects" || fail "dry-run called diskutil mutators"
+if [ ! -e "$TMP/du-stick/unexpected" ]; then pass "dry-run never unmounts or ejects"; else
+  fail "dry-run called diskutil mutators"
+fi
 
 # disk id typed as /dev/disk4 is accepted; wrong confirmation word aborts
 FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='/dev/disk4\nYES' run_wu x.img.xz --dry-run
-[ "$RC" -eq 0 ] && pass "write-usb accepts /dev/disk4 typed" || fail "write-usb /dev/disk4 exit $RC"
+if [ "$RC" -eq 0 ]; then pass "write-usb accepts /dev/disk4 typed"; else
+  fail "write-usb /dev/disk4 exit $RC"
+fi
 FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='disk4\nyes' run_wu x.img.xz --dry-run
-[ "$RC" -eq 2 ] && pass "write-usb lower-case yes aborts" || fail "write-usb yes exit $RC"
+if [ "$RC" -eq 2 ]; then pass "write-usb lower-case yes aborts"; else
+  fail "write-usb yes exit $RC"
+fi
 assert_contains "$OUT" "aborted" "write-usb abort message"
 
 # an empty mounted volume on a removable stick still needs only YES
 FAKE_DU_DIR="$TMP/du-emptyvol" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
-[ "$RC" -eq 0 ] && pass "empty mounted volume needs only YES" || { fail "emptyvol exit $RC"; echo "$OUT"; }
+if [ "$RC" -eq 0 ]; then pass "empty mounted volume needs only YES"; else
+  fail "emptyvol exit $RC";
+  echo "$OUT";
+fi
 
 # (d) fixed-media disk holding files: candidate listing shows the contents, ERASE required
 FAKE_DU_DIR="$TMP/du-fixed" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
-[ "$RC" -eq 2 ] && pass "fixed disk: YES refused with exit 2" || { fail "fixed YES exit $RC"; echo "$OUT"; }
+if [ "$RC" -eq 2 ]; then pass "fixed disk: YES refused with exit 2"; else
+  fail "fixed YES exit $RC";
+  echo "$OUT";
+fi
 assert_contains "$OUT" "type ERASE" "fixed disk asks for ERASE"
 assert_contains "$OUT" "EXAMS" "fixed disk shows the volume name"
 assert_contains "$OUT" "3 items" "fixed disk shows the item count"
 FAKE_DU_DIR="$TMP/du-fixed" GABI98_ANSWERS='disk4\nERASE' run_wu x.img.xz --dry-run
-[ "$RC" -eq 0 ] && pass "fixed disk: ERASE accepted in dry-run" || { fail "fixed ERASE exit $RC"; echo "$OUT"; }
+if [ "$RC" -eq 0 ]; then pass "fixed disk: ERASE accepted in dry-run"; else
+  fail "fixed ERASE exit $RC";
+  echo "$OUT";
+fi
 assert_contains "$OUT" "dd of=/dev/rdisk4 bs=4m" "fixed disk ERASE prints dd"
 
 # removable but holding files also needs ERASE
 FAKE_DU_DIR="$TMP/du-removable-full" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
-[ "$RC" -eq 2 ] && pass "non-empty removable volume needs ERASE" || fail "removable-full exit $RC"
+if [ "$RC" -eq 2 ]; then pass "non-empty removable volume needs ERASE"; else
+  fail "removable-full exit $RC"
+fi
 assert_contains "$OUT" "type ERASE" "non-empty removable asks for ERASE"
 
 # disk not in the external list is refused
 FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='' run_wu x.img.xz disk7 --dry-run
-[ "$RC" -eq 2 ] && pass "unlisted disk refused" || fail "unlisted exit $RC"
+if [ "$RC" -eq 2 ]; then pass "unlisted disk refused"; else
+  fail "unlisted exit $RC"
+fi
 assert_contains "$OUT" "refused: not an external physical disk" "unlisted disk message"
 
 # no external disk at all
 mkdir -p "$TMP/du-none"; : > "$TMP/du-none/list"
 FAKE_DU_DIR="$TMP/du-none" GABI98_ANSWERS='' run_wu x.img.xz --dry-run
-[ "$RC" -eq 2 ] && pass "no external disk refused" || fail "no-disk exit $RC"
+if [ "$RC" -eq 2 ]; then pass "no external disk refused"; else
+  fail "no-disk exit $RC"
+fi
 assert_contains "$OUT" "refused: no external disk" "no-disk message"
 
 # help, missing image
@@ -228,7 +256,9 @@ if OUT=$(bash "$WU" -h 2>&1); then pass "write-usb -h exits 0"; else fail "write
 assert_contains "$OUT" "Usage:" "write-usb usage line"
 unset GABI98_FAKE_IMG_SIZE
 FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='disk4\nYES' run_wu "$TMP/nope.img.xz" --dry-run
-[ "$RC" -ne 0 ] && pass "missing image fails" || fail "missing image exit 0"
+if [ "$RC" -ne 0 ]; then pass "missing image fails"; else
+  fail "missing image exit 0"
+fi
 assert_contains "$OUT" "image not found" "missing image message"
 
 # ---- (f) tools/download.sh with stub gh ----
@@ -261,8 +291,12 @@ chmod +x "$TMP/ghbin/gh"
 export GH_LOG="$TMP/gh.log"
 : > "$GH_LOG"
 if OUT=$(PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl" 2>"$TMP/dl.err"); then
-  [ "$OUT" = "$TMP/dl/gabi98-2026-12-20.img.xz" ] && pass "download prints only the img.xz path" || fail "download stdout: $OUT"
-  [ -f "$TMP/dl/gabi98-2026-12-20.img.xz" ] && pass "download leaves the image in DEST" || fail "download image missing"
+  if [ "$OUT" = "$TMP/dl/gabi98-2026-12-20.img.xz" ]; then pass "download prints only the img.xz path"; else
+    fail "download stdout: $OUT"
+  fi
+  if [ -f "$TMP/dl/gabi98-2026-12-20.img.xz" ]; then pass "download leaves the image in DEST"; else
+    fail "download image missing"
+  fi
 else
   fail "download exits 0"; cat "$TMP/dl.err"
 fi

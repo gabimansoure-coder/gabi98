@@ -42,6 +42,7 @@ volumes_of() { # DISK  (reads the cached external list)
     cur && $NF ~ ("^" substr(d, 6) "s[0-9]+$") { print $NF }'
 }
 
+# shellcheck disable=SC2012 # only the number of entries matters, not their names
 count_items() { ls -A "$1" | wc -l | tr -d ' '; }
 
 # Prints one line per mounted volume of DISK: "ID|NAME|MOUNTPOINT|ITEMS"

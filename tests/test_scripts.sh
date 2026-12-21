@@ -100,6 +100,185 @@ else
   fail "desktop colour dry-run exits 0"; echo "$OUT"
 fi
 
+# ---- (e) tools/write-usb.sh with a fake diskutil ----
+WU="$ROOT/tools/write-usb.sh"
+GB=$((1024 * 1024 * 1024))
+cat > "$TMP/fake-diskutil" <<'STUB'
+#!/bin/sh
+d=${FAKE_DU_DIR:?}
+case "$1" in
+  list) cat "$d/list" ;;
+  info)
+    n=${2#/dev/}
+    if [ -f "$d/info-$n" ]; then cat "$d/info-$n"; else echo "no such disk: $n" >&2; exit 1; fi ;;
+  *) echo "$*" >> "$d/unexpected"; exit 1 ;;
+esac
+STUB
+chmod +x "$TMP/fake-diskutil"
+
+# mk_scenario DIR DISK_BYTES REMOVABLE|Fixed MOUNTPOINT  (MOUNTPOINT empty = not mounted)
+mk_scenario() {
+  mkdir -p "$1"
+  cat > "$1/list" <<LIST
+/dev/disk0 (internal, physical):
+   #:                       TYPE NAME                    SIZE       IDENTIFIER
+   0:      GUID_partition_scheme                        *500.3 GB   disk0
+   1:                 Apple_APFS Container disk1         494.4 GB   disk0s2
+
+/dev/disk4 (external, physical):
+   #:                       TYPE NAME                    SIZE       IDENTIFIER
+   0:      GUID_partition_scheme                        *31.9 GB    disk4
+   1:           Microsoft Basic Data EXAMS                31.9 GB    disk4s1
+LIST
+  cat > "$1/info-disk0" <<INFO
+   Device Identifier:         disk0
+   Device Location:           Internal
+   Removable Media:           Fixed
+   Disk Size:                 500.3 GB (500277792768 Bytes) (exactly 977105061 512-Byte-Units)
+INFO
+  cat > "$1/info-disk4" <<INFO
+   Device Identifier:         disk4
+   Device Location:           External
+   Removable Media:           $3
+   Disk Size:                 31.9 GB ($2 Bytes) (exactly 62333952 512-Byte-Units)
+INFO
+  if [ -n "$4" ]; then mp=$4; else mp="Not applicable (no file system)"; fi
+  cat > "$1/info-disk4s1" <<INFO
+   Device Identifier:         disk4s1
+   Volume Name:               EXAMS
+   Mount Point:               $mp
+INFO
+}
+
+run_wu() { # ARGS... ; env FAKE_DU_DIR, GABI98_ANSWERS, GABI98_FAKE_IMG_SIZE set by caller
+  if OUT=$(GABI98_FAKE_DISKUTIL="$TMP/fake-diskutil" bash "$WU" "$@" 2>&1); then RC=0; else RC=$?; fi
+}
+
+IMG17=$((17 * GB))
+mk_scenario "$TMP/du-stick" $((32 * GB)) Removable ""
+mk_scenario "$TMP/du-small" $((8 * GB)) Removable ""
+mkdir -p "$TMP/vol-exams"
+touch "$TMP/vol-exams/a.docx" "$TMP/vol-exams/b.xlsx" "$TMP/vol-exams/c.pdf"
+mk_scenario "$TMP/du-fixed" $((1000 * GB)) Fixed "$TMP/vol-exams"
+mkdir -p "$TMP/vol-empty"
+mk_scenario "$TMP/du-emptyvol" $((32 * GB)) Removable "$TMP/vol-empty"
+mk_scenario "$TMP/du-removable-full" $((32 * GB)) Removable "$TMP/vol-exams"
+
+export GABI98_FAKE_IMG_SIZE=$IMG17
+
+# (a) internal disk refused
+FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='' run_wu x.img.xz disk0 --dry-run
+[ "$RC" -eq 2 ] && pass "write-usb refuses disk0 with exit 2" || fail "write-usb disk0 exit $RC"
+assert_contains "$OUT" "refused: internal disk" "write-usb disk0 message"
+
+# (b) disk smaller than the image
+FAKE_DU_DIR="$TMP/du-small" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz disk4 --dry-run
+[ "$RC" -eq 2 ] && pass "write-usb refuses 8 GB disk with exit 2" || fail "write-usb small exit $RC"
+assert_contains "$OUT" "refused: disk too small" "write-usb small message"
+
+# (c) plain removable 32 GB stick: YES is enough, commands printed, nothing executed
+rm -f "$TMP/du-stick/unexpected"
+FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+[ "$RC" -eq 0 ] && pass "write-usb stick dry-run exits 0" || { fail "write-usb stick exit $RC"; echo "$OUT"; }
+assert_contains "$OUT" "dd of=/dev/rdisk4 bs=4m" "write-usb prints the dd command"
+assert_contains "$OUT" "diskutil unmountDisk force /dev/disk4" "write-usb prints unmount"
+assert_contains "$OUT" "diskutil eject /dev/disk4" "write-usb prints eject"
+assert_not_contains "$OUT" "type ERASE" "plain stick does not ask for ERASE"
+[ ! -e "$TMP/du-stick/unexpected" ] && pass "dry-run never unmounts or ejects" || fail "dry-run called diskutil mutators"
+
+# disk id typed as /dev/disk4 is accepted; wrong confirmation word aborts
+FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='/dev/disk4\nYES' run_wu x.img.xz --dry-run
+[ "$RC" -eq 0 ] && pass "write-usb accepts /dev/disk4 typed" || fail "write-usb /dev/disk4 exit $RC"
+FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='disk4\nyes' run_wu x.img.xz --dry-run
+[ "$RC" -eq 2 ] && pass "write-usb lower-case yes aborts" || fail "write-usb yes exit $RC"
+assert_contains "$OUT" "aborted" "write-usb abort message"
+
+# an empty mounted volume on a removable stick still needs only YES
+FAKE_DU_DIR="$TMP/du-emptyvol" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+[ "$RC" -eq 0 ] && pass "empty mounted volume needs only YES" || { fail "emptyvol exit $RC"; echo "$OUT"; }
+
+# (d) fixed-media disk holding files: candidate listing shows the contents, ERASE required
+FAKE_DU_DIR="$TMP/du-fixed" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+[ "$RC" -eq 2 ] && pass "fixed disk: YES refused with exit 2" || { fail "fixed YES exit $RC"; echo "$OUT"; }
+assert_contains "$OUT" "type ERASE" "fixed disk asks for ERASE"
+assert_contains "$OUT" "EXAMS" "fixed disk shows the volume name"
+assert_contains "$OUT" "3 items" "fixed disk shows the item count"
+FAKE_DU_DIR="$TMP/du-fixed" GABI98_ANSWERS='disk4\nERASE' run_wu x.img.xz --dry-run
+[ "$RC" -eq 0 ] && pass "fixed disk: ERASE accepted in dry-run" || { fail "fixed ERASE exit $RC"; echo "$OUT"; }
+assert_contains "$OUT" "dd of=/dev/rdisk4 bs=4m" "fixed disk ERASE prints dd"
+
+# removable but holding files also needs ERASE
+FAKE_DU_DIR="$TMP/du-removable-full" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+[ "$RC" -eq 2 ] && pass "non-empty removable volume needs ERASE" || fail "removable-full exit $RC"
+assert_contains "$OUT" "type ERASE" "non-empty removable asks for ERASE"
+
+# disk not in the external list is refused
+FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='' run_wu x.img.xz disk7 --dry-run
+[ "$RC" -eq 2 ] && pass "unlisted disk refused" || fail "unlisted exit $RC"
+assert_contains "$OUT" "refused: not an external physical disk" "unlisted disk message"
+
+# no external disk at all
+mkdir -p "$TMP/du-none"; : > "$TMP/du-none/list"
+FAKE_DU_DIR="$TMP/du-none" GABI98_ANSWERS='' run_wu x.img.xz --dry-run
+[ "$RC" -eq 2 ] && pass "no external disk refused" || fail "no-disk exit $RC"
+assert_contains "$OUT" "refused: no external disk" "no-disk message"
+
+# help, missing image
+if OUT=$(bash "$WU" -h 2>&1); then pass "write-usb -h exits 0"; else fail "write-usb -h"; fi
+assert_contains "$OUT" "Usage:" "write-usb usage line"
+unset GABI98_FAKE_IMG_SIZE
+FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='disk4\nYES' run_wu "$TMP/nope.img.xz" --dry-run
+[ "$RC" -ne 0 ] && pass "missing image fails" || fail "missing image exit 0"
+assert_contains "$OUT" "image not found" "missing image message"
+
+# ---- (f) tools/download.sh with stub gh ----
+DL="$ROOT/tools/download.sh"
+mkdir -p "$TMP/ghbin"
+cat > "$TMP/ghbin/gh" <<'STUB'
+#!/bin/sh
+echo "gh $*" >> "$GH_LOG"
+case "$1 $2" in
+  "auth status") exit 0 ;;
+  "run list") echo 50705881598 ;;
+  "run download")
+    shift 3
+    while [ $# -gt 0 ]; do
+      if [ "$1" = "-D" ]; then dir=$2; fi
+      shift
+    done
+    mkdir -p "$dir"
+    printf 'image-bytes' > "$dir/gabi98-2026-12-20.img.xz"
+    if [ "${GH_CORRUPT:-0}" = 1 ]; then
+      echo "0000000000000000000000000000000000000000000000000000000000000000  gabi98-2026-12-20.img.xz" > "$dir/gabi98-2026-12-20.img.xz.sha256"
+    else
+      (cd "$dir" && shasum -a 256 gabi98-2026-12-20.img.xz > gabi98-2026-12-20.img.xz.sha256)
+    fi
+    echo manifest > "$dir/manifest.txt" ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$TMP/ghbin/gh"
+export GH_LOG="$TMP/gh.log"
+: > "$GH_LOG"
+if OUT=$(PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl" 2>"$TMP/dl.err"); then
+  [ "$OUT" = "$TMP/dl/gabi98-2026-12-20.img.xz" ] && pass "download prints only the img.xz path" || fail "download stdout: $OUT"
+  [ -f "$TMP/dl/gabi98-2026-12-20.img.xz" ] && pass "download leaves the image in DEST" || fail "download image missing"
+else
+  fail "download exits 0"; cat "$TMP/dl.err"
+fi
+assert_contains "$(cat "$GH_LOG")" "run list -R gabimansoure-coder/gabi98 --workflow build.yml --status success --limit 1" "download queries latest successful run"
+assert_contains "$(cat "$GH_LOG")" "run download 50705881598" "download fetches that run"
+if GH_CORRUPT=1 PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl2" >/dev/null 2>&1; then
+  fail "download accepts a bad checksum"
+else
+  pass "download fails on checksum mismatch"
+fi
+if OUT=$(/usr/bin/env PATH="$TMP/empty" /bin/bash "$DL" "$TMP/dl3" 2>&1); then
+  fail "download without gh exits non-zero"
+else
+  assert_contains "$OUT" "brew install gh" "download tells how to install gh"
+fi
+
 if [ "$FAILS" -ne 0 ]; then
   echo "$FAILS test(s) failed"
   exit 1

@@ -107,7 +107,8 @@ cat > "$TMP/fake-diskutil" <<'STUB'
 #!/bin/sh
 d=${FAKE_DU_DIR:?}
 case "$1" in
-  list) cat "$d/list" ;;
+  list)
+    if [ -n "${2:-}" ] && [ "$2" != external ]; then cat "$d/list-$2"; else cat "$d/list"; fi ;;
   info)
     n=${2#/dev/}
     if [ -f "$d/info-$n" ]; then cat "$d/info-$n"; else echo "no such disk: $n" >&2; exit 1; fi ;;
@@ -236,6 +237,56 @@ if [ "$RC" -eq 2 ]; then pass "non-empty removable volume needs ERASE"; else
 fi
 assert_contains "$OUT" "type ERASE" "non-empty removable asks for ERASE"
 
+# unreadable mount point counts as non-empty (needs ERASE)
+mk_scenario "$TMP/du-unreadable" $((32 * GB)) Removable "$TMP/vol-locked"
+mkdir -p "$TMP/vol-locked"; touch "$TMP/vol-locked/x"; chmod 000 "$TMP/vol-locked"
+FAKE_DU_DIR="$TMP/du-unreadable" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+if [ "$(ls "$TMP/vol-locked" 2>/dev/null | wc -l)" -ne 0 ]; then
+  echo "skip - running as a user that can read mode 000 folders"
+else
+  if [ "$RC" -eq 2 ]; then pass "unreadable volume: YES refused"; else fail "unreadable exit $RC"; fi
+  assert_contains "$OUT" "type ERASE" "unreadable volume asks for ERASE"
+  assert_contains "$OUT" "unreadable" "unreadable volume is labelled"
+fi
+chmod 755 "$TMP/vol-locked"
+mk_scenario "$TMP/du-gone" $((32 * GB)) Removable "$TMP/does-not-exist"
+FAKE_DU_DIR="$TMP/du-gone" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+if [ "$RC" -eq 2 ]; then pass "missing mount point: YES refused"; else fail "gone exit $RC"; fi
+
+# APFS stick: volumes live on the synthesized disk5
+mk_apfs() { # DIR MOUNTPOINT
+  mk_scenario "$1" $((32 * GB)) Removable ""
+  cat > "$1/list" <<LIST
+/dev/disk4 (external, physical):
+   #:                       TYPE NAME                    SIZE       IDENTIFIER
+   0:      GUID_partition_scheme                        *31.9 GB    disk4
+   1:                 Apple_APFS Container disk5         31.9 GB    disk4s1
+
+/dev/disk5 (synthesized):
+   #:                       TYPE NAME                    SIZE       IDENTIFIER
+   0:      APFS Container Scheme -                      +31.9 GB    disk5
+   1:                APFS Volume EXAMS                   1.0 MB     disk5s1
+LIST
+  cat > "$1/list-disk5" <<LIST
+/dev/disk5 (synthesized):
+   #:                       TYPE NAME                    SIZE       IDENTIFIER
+   0:      APFS Container Scheme -                      +31.9 GB    disk5
+   1:                APFS Volume EXAMS                   1.0 MB     disk5s1
+LIST
+  printf '   Device Identifier:         disk4s1\n   Mount Point:               Not applicable (no file system)\n' > "$1/info-disk4s1"
+  printf '   Device Identifier:         disk5s1\n   Volume Name:               EXAMS\n   Mount Point:               %s\n' "$2" > "$1/info-disk5s1"
+}
+mk_apfs "$TMP/du-apfs-full" "$TMP/vol-exams"
+FAKE_DU_DIR="$TMP/du-apfs-full" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+if [ "$RC" -eq 2 ]; then pass "APFS stick with files: YES refused"; else fail "apfs full exit $RC"; fi
+assert_contains "$OUT" "type ERASE" "APFS stick with files asks for ERASE"
+assert_contains "$OUT" "3 items" "APFS volume item count shown"
+FAKE_DU_DIR="$TMP/du-apfs-full" GABI98_ANSWERS='disk4\nERASE' run_wu x.img.xz --dry-run
+if [ "$RC" -eq 0 ]; then pass "APFS stick with files: ERASE accepted"; else fail "apfs erase exit $RC"; fi
+mk_apfs "$TMP/du-apfs-empty" "$TMP/vol-empty"
+FAKE_DU_DIR="$TMP/du-apfs-empty" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
+if [ "$RC" -eq 0 ]; then pass "APFS stick, empty volume: YES accepted"; else fail "apfs empty exit $RC"; fi
+
 # disk not in the external list is refused
 FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='' run_wu x.img.xz disk7 --dry-run
 if [ "$RC" -eq 2 ]; then pass "unlisted disk refused"; else
@@ -269,7 +320,12 @@ cat > "$TMP/ghbin/gh" <<'STUB'
 echo "gh $*" >> "$GH_LOG"
 case "$1 $2" in
   "auth status") exit 0 ;;
-  "run list") echo 50705881598 ;;
+  "run list") printf '%s\n' 60000000001 50705881598 ;;
+  "api "*)
+    case "$2" in
+      *runs/50705881598/artifacts) if [ "${GH_NO_ART:-0}" = 1 ]; then echo 0; else echo 1; fi ;;
+      *) echo 0 ;;
+    esac ;;
   "run download")
     shift 3
     while [ $# -gt 0 ]; do
@@ -300,8 +356,13 @@ if OUT=$(PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl" 2>"$TMP/dl.err"); then
 else
   fail "download exits 0"; cat "$TMP/dl.err"
 fi
-assert_contains "$(cat "$GH_LOG")" "run list -R gabimansoure-coder/gabi98 --workflow build.yml --status success --limit 1" "download queries latest successful run"
+assert_contains "$(cat "$GH_LOG")" "run list -R gabimansoure-coder/gabi98 --workflow build.yml --status success --limit 20" "download queries latest successful run"
 assert_contains "$(cat "$GH_LOG")" "run download 50705881598" "download fetches that run"
+if GH_NO_ART=1 PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl4" >/dev/null 2>"$TMP/dl4.err"; then
+  fail "download fails when no run has the image"
+else
+  assert_contains "$(cat "$TMP/dl4.err")" "gabi98-image artifact" "download says no run carries the image"
+fi
 if GH_CORRUPT=1 PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl2" >/dev/null 2>&1; then
   fail "download accepts a bad checksum"
 else

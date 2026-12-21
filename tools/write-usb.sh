@@ -36,14 +36,31 @@ info_field() { # DEVICE REGEX  -> value after "Field:"
   dutil info "/dev/$1" 2>/dev/null | sed -n "s/^ *$2: *//p" | head -1
 }
 
-volumes_of() { # DISK  (reads the cached external list)
-  printf '%s\n' "$LIST" | awk -v d="/dev/$1" '
+volumes_in() { # DISK  (stdin: diskutil list text) -> ids diskNsM of that disk
+  awk -v d="/dev/$1" '
     /^\/dev\// { cur = ($1 == d) }
     cur && $NF ~ ("^" substr(d, 6) "s[0-9]+$") { print $NF }'
 }
 
-# shellcheck disable=SC2012 # only the number of entries matters, not their names
-count_items() { ls -A "$1" | wc -l | tr -d ' '; }
+# Volumes of DISK: its own slices, plus the slices of any APFS container it holds
+# (the mounted volumes of an APFS disk live on the synthesized disk, not on DISK).
+volumes_of() { # DISK  (reads the cached external list)
+  local m
+  printf '%s\n' "$LIST" | volumes_in "$1"
+  for m in $(printf '%s\n' "$LIST" | awk -v d="/dev/$1" '
+      /^\/dev\// { cur = ($1 == d) }
+      cur { for (i = 1; i < NF; i++) if ($i == "Container" && $(i + 1) ~ /^disk[0-9]+$/) print $(i + 1) }'); do
+    dutil list "$m" | volumes_in "$m"
+  done
+}
+
+# Prints the number of top-level entries, or "?" when the folder cannot be read.
+count_items() {
+  local out
+  # shellcheck disable=SC2012 # only the number of entries matters, not their names
+  out=$(ls -A "$1" 2>/dev/null) || { echo "?"; return; }
+  if [ -z "$out" ]; then echo 0; else printf '%s\n' "$out" | wc -l | tr -d ' '; fi
+}
 
 # Prints one line per mounted volume of DISK: "ID|NAME|MOUNTPOINT|ITEMS"
 mounted_volumes() {
@@ -51,11 +68,12 @@ mounted_volumes() {
   for v in $(volumes_of "$1"); do
     mp=$(info_field "$v" "Mount Point")
     case "$mp" in /*) ;; *) continue ;; esac
-    [ -d "$mp" ] || continue
     name=$(info_field "$v" "Volume Name")
     echo "$v|$name|$mp|$(count_items "$mp")"
   done
 }
+
+items_text() { if [ "$1" = "?" ]; then echo "unreadable (treated as non-empty)"; else echo "$1 items"; fi; }
 
 if [ -z "${GABI98_FAKE_IMG_SIZE:-}" ] || [ "$DRY" = 0 ]; then
   command -v xz >/dev/null 2>&1 || { echo "xz is missing: brew install xz" >&2; exit 1; }
@@ -94,7 +112,7 @@ echo "External disks:"
 printf '%s\n' "$LIST"
 for c in $CANDIDATES; do
   mounted_volumes "$c" | while IFS='|' read -r id name mp items; do
-    echo "  $c: volume $id \"$name\" mounted at $mp holds $items items"
+    echo "  $c: volume $id \"$name\" mounted at $mp holds $(items_text "$items")"
   done
 done
 echo
@@ -114,7 +132,7 @@ if [ "$(info_field "$DISK" "Removable Media")" = Fixed ]; then
   REASON="$DISK reports Removable Media: Fixed (a hard disk, not a USB stick)."
 fi
 VOLS=$(mounted_volumes "$DISK")
-NONEMPTY=$(printf '%s\n' "$VOLS" | awk -F'|' '$4 > 0' )
+NONEMPTY=$(printf '%s\n' "$VOLS" | awk -F'|' '$4 == "?" || $4 > 0')
 if [ -n "$NONEMPTY" ]; then
   WORD=ERASE
   REASON="${REASON:+$REASON }$DISK holds files."
@@ -122,7 +140,7 @@ fi
 if [ "$WORD" = ERASE ]; then
   echo "WARNING: $REASON"
   printf '%s\n' "$VOLS" | while IFS='|' read -r id name mp items; do
-    [ -n "$id" ] && echo "  volume \"$name\" ($id) at $mp: $items items"
+    [ -n "$id" ] && echo "  volume \"$name\" ($id) at $mp: $(items_text "$items")"
   done
   printf 'Everything on %s will be destroyed. To continue, type ERASE: ' "$DISK"
 else

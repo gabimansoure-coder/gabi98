@@ -17,8 +17,14 @@ gh auth status >/dev/null 2>&1 || { echo "gh is not logged in: run  gh auth logi
 DEST=${1:-$HOME/Downloads/gabi98}
 mkdir -p "$DEST"
 
-ID=$(gh run list -R "$REPO" --workflow build.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
-[ -n "$ID" ] || { echo "no successful build found for $REPO" >&2; exit 1; }
+# Newest successful run that really carries the image: workflow_dispatch runs with
+# image_run skip the build job and only upload screenshots.
+ID=
+for RUN in $(gh run list -R "$REPO" --workflow build.yml --status success --limit 20 --json databaseId -q '.[].databaseId // empty'); do
+  HAS=$(gh api "repos/$REPO/actions/runs/$RUN/artifacts" -q '[.artifacts[] | select(.name == "gabi98-image" and (.expired | not))] | length')
+  if [ "${HAS:-0}" -gt 0 ]; then ID=$RUN; break; fi
+done
+[ -n "$ID" ] || { echo "no successful build with a gabi98-image artifact found for $REPO" >&2; exit 1; }
 echo "downloading artifact gabi98-image of run $ID ..." >&2
 
 # Stage inside DEST so older images there never get mixed into the check.

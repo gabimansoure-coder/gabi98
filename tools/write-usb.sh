@@ -152,7 +152,7 @@ fi
 if [ "$WORD" = ERASE ]; then
   echo "WARNING: $REASON"
   printf '%s\n' "$VOLS" | while IFS='|' read -r id name mp items; do
-    [ -n "$id" ] && echo "  volume \"$name\" ($id) at $mp: $(items_text "$items")"
+    if [ -n "$id" ]; then echo "  volume \"$name\" ($id) at $mp: $(items_text "$items")"; fi
   done
   printf 'Everything on %s will be destroyed. To continue, type ERASE: ' "$DISK"
 else

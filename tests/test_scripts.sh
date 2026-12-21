@@ -278,6 +278,17 @@ if [ "$RC" -eq 0 ]; then pass "fixed disk: ERASE accepted in dry-run"; else
 fi
 assert_contains "$OUT" "dd of=/dev/rdisk4 bs=4m" "fixed disk ERASE prints dd"
 
+# (d2) fixed disk whose volumes are already unmounted (e.g. after a failed first attempt):
+# the ERASE prompt must still appear instead of the script dying in the volume loop
+mk_scenario "$TMP/du-fixed-unmounted" $((1000 * GB)) Fixed ""
+FAKE_DU_DIR="$TMP/du-fixed-unmounted" GABI98_ANSWERS='disk4\nERASE' run_wu x.img.xz --dry-run
+if [ "$RC" -eq 0 ]; then pass "unmounted fixed disk: dry run completes"; else
+  fail "unmounted fixed disk exit $RC";
+  echo "$OUT";
+fi
+assert_contains "$OUT" "type ERASE" "unmounted fixed disk asks for ERASE"
+assert_contains "$OUT" "dd of=/dev/rdisk4 bs=4m" "unmounted fixed disk ERASE prints dd"
+
 # removable but holding files also needs ERASE
 FAKE_DU_DIR="$TMP/du-removable-full" GABI98_ANSWERS='disk4\nYES' run_wu x.img.xz --dry-run
 if [ "$RC" -eq 2 ]; then pass "non-empty removable volume needs ERASE"; else

@@ -2,7 +2,8 @@
 # Usage: write-usb.sh IMG_XZ [diskN] [--dry-run]
 # Writes the Gabi98 image to an external disk on macOS after explicit confirmation.
 # Exit codes: 0 ok, 1 error, 2 refused or aborted.
-# Test hooks: GABI98_FAKE_DISKUTIL=path, GABI98_FAKE_IMG_SIZE=bytes, GABI98_ANSWERS='disk4\nYES'.
+# Test hooks, honoured only with --dry-run: GABI98_FAKE_DISKUTIL=path, GABI98_FAKE_IMG_SIZE=bytes,
+# GABI98_ANSWERS='disk4\nYES'. A real write ignores them (with a warning).
 set -euo pipefail
 
 usage() { echo "Usage: write-usb.sh IMG_XZ [diskN] [--dry-run]"; }
@@ -20,7 +21,18 @@ for a in "$@"; do
 done
 [ -n "$IMG" ] || { usage >&2; exit 1; }
 
-DISKUTIL=${GABI98_FAKE_DISKUTIL:-diskutil}
+FAKE_DISKUTIL=
+FAKE_IMG_SIZE=
+ANSWERS=
+if [ "$DRY" = 1 ]; then
+  FAKE_DISKUTIL=${GABI98_FAKE_DISKUTIL:-}
+  FAKE_IMG_SIZE=${GABI98_FAKE_IMG_SIZE:-}
+  ANSWERS=${GABI98_ANSWERS:-}
+elif [ -n "${GABI98_ANSWERS:-}" ] || compgen -e | grep '^GABI98_FAKE_' >/dev/null; then
+  echo "warning: test hooks GABI98_FAKE_* / GABI98_ANSWERS are set; ignored without --dry-run" >&2
+fi
+
+DISKUTIL=${FAKE_DISKUTIL:-diskutil}
 dutil() { "$DISKUTIL" "$@"; }
 
 norm_disk() { # accepts disk4, /dev/disk4, /dev/rdisk4
@@ -75,20 +87,20 @@ mounted_volumes() {
 
 items_text() { if [ "$1" = "?" ]; then echo "unreadable (treated as non-empty)"; else echo "$1 items"; fi; }
 
-if [ -z "${GABI98_FAKE_IMG_SIZE:-}" ] || [ "$DRY" = 0 ]; then
+if [ -z "$FAKE_IMG_SIZE" ]; then
   command -v xz >/dev/null 2>&1 || { echo "xz is missing: brew install xz" >&2; exit 1; }
 fi
 
-if [ -n "${GABI98_FAKE_IMG_SIZE:-}" ]; then
-  IMG_BYTES=$GABI98_FAKE_IMG_SIZE
+if [ -n "$FAKE_IMG_SIZE" ]; then
+  IMG_BYTES=$FAKE_IMG_SIZE
 else
   [ -f "$IMG" ] || { echo "image not found: $IMG" >&2; exit 1; }
   IMG_BYTES=$(xz --robot --list "$IMG" | awk '$1 == "totals" { print $5 }')
   [ -n "$IMG_BYTES" ] || { echo "cannot read the image size from $IMG" >&2; exit 1; }
 fi
 
-if [ -n "${GABI98_ANSWERS:-}" ]; then
-  exec 0< <(printf '%b\n' "$GABI98_ANSWERS")
+if [ -n "$ANSWERS" ]; then
+  exec 0< <(printf '%b\n' "$ANSWERS")
 fi
 
 LIST=$(dutil list external physical)

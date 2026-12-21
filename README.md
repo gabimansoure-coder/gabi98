@@ -16,6 +16,8 @@ visual check; real-hardware acceptance is pending on the teacher's Lenovo.
 `tools/write-usb.sh <image.img.xz>` writes it to an external disk. It refuses
 the internal disk and disks smaller than the image, and asks for the disk id
 and then `YES` (or `ERASE` when the disk looks like a hard disk or still holds
-files). Everything on the chosen disk is erased.
+files). Everything on the chosen disk is erased. The installed system updates
+itself, so rewriting a Gabi98 stick is never needed for updates, and it erases
+the user's files on it (the Mac sees only the stick's boot partition, not them).
 
 **Guide:** teacher guide in Arabic: [اقرأني.md](اقرأني.md)

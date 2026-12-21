@@ -75,30 +75,78 @@ else
   fail "firstboot nvme dry-run"; echo "$OUT"
 fi
 
-# ---- (c) gabi98-hidpi picks scale from the primary width ----
+# ---- (c) gabi98-hidpi picks scale from the primary width, once per width ----
 HIDPI="$ROOT/config/overlay/usr/local/bin/gabi98-hidpi"
-if OUT=$(GABI98_FAKE_WIDTH=2560 GABI98_DRYRUN=1 bash "$HIDPI" 2>&1); then
+mkdir -p "$TMP/home-hidpi"
+if OUT=$(HOME="$TMP/home-hidpi" GABI98_FAKE_WIDTH=2560 GABI98_DRYRUN=1 bash "$HIDPI" 2>&1); then
   assert_contains "$OUT" "/Gdk/WindowScalingFactor -n -t int -s 2" "hidpi 2560 wide uses scale 2"
   assert_contains "$OUT" "/Xft/DPI -n -t int -s 192" "hidpi 2560 wide uses 192 dpi"
 else
   fail "hidpi 2560 dry-run exits 0"; echo "$OUT"
 fi
-if OUT=$(GABI98_FAKE_WIDTH=1366 GABI98_DRYRUN=1 bash "$HIDPI" 2>&1); then
+if [ -e "$TMP/home-hidpi/.config/gabi98/hidpi.2560" ]; then pass "hidpi records ~/.config/gabi98/hidpi.2560"; else
+  fail "hidpi flag hidpi.2560 missing"
+fi
+if OUT=$(HOME="$TMP/home-hidpi" GABI98_FAKE_WIDTH=2560 GABI98_DRYRUN=1 bash "$HIDPI" 2>&1); then
+  assert_not_contains "$OUT" "xfconf-query" "hidpi second login at 2560 keeps the user's scale"
+  assert_contains "$OUT" "skip width 2560" "hidpi second login says it skips"
+else
+  fail "hidpi second dry-run exits 0"; echo "$OUT"
+fi
+if OUT=$(HOME="$TMP/home-hidpi" GABI98_FAKE_WIDTH=1366 GABI98_DRYRUN=1 bash "$HIDPI" 2>&1); then
   assert_contains "$OUT" "/Gdk/WindowScalingFactor -n -t int -s 1" "hidpi 1366 wide uses scale 1"
   assert_contains "$OUT" "/Xft/DPI -n -t int -s 96" "hidpi 1366 wide uses 96 dpi"
 else
   fail "hidpi 1366 dry-run exits 0"; echo "$OUT"
 fi
 
-# ---- (d) gabi98-desktop-colour covers every output name ----
+# ---- (d) gabi98-desktop-colour covers every output name, once per output ----
 COLOUR="$ROOT/config/overlay/usr/local/bin/gabi98-desktop-colour"
-if OUT=$(GABI98_FAKE_OUTPUTS="eDP-1-1 DP-3" GABI98_DRYRUN=1 bash "$COLOUR" 2>&1); then
+mkdir -p "$TMP/home-colour"
+if OUT=$(HOME="$TMP/home-colour" GABI98_FAKE_OUTPUTS="eDP-1-1 DP-3" GABI98_DRYRUN=1 bash "$COLOUR" 2>&1); then
   assert_contains "$OUT" "monitoreDP-1-1/workspace0/rgba1" "desktop colour covers eDP-1-1"
   assert_contains "$OUT" "monitorDP-3/workspace0/rgba1" "desktop colour covers DP-3"
   assert_contains "$OUT" "-t double -s 0 -t double -s 0.5 -t double -s 0.5 -t double -s 1" "desktop colour is 0 0.5 0.5 1"
 else
   fail "desktop colour dry-run exits 0"; echo "$OUT"
 fi
+if [ -e "$TMP/home-colour/.config/gabi98/desktop-colour.eDP-1-1" ] && [ -e "$TMP/home-colour/.config/gabi98/desktop-colour.DP-3" ]; then
+  pass "desktop colour records one flag per output"
+else
+  fail "desktop colour flags missing"
+fi
+if OUT=$(HOME="$TMP/home-colour" GABI98_FAKE_OUTPUTS="eDP-1-1 DP-3 HDMI-2" GABI98_DRYRUN=1 bash "$COLOUR" 2>&1); then
+  assert_not_contains "$OUT" "monitoreDP-1-1/" "desktop colour second login leaves eDP-1-1 alone"
+  assert_not_contains "$OUT" "monitorDP-3/" "desktop colour second login leaves DP-3 alone"
+  assert_contains "$OUT" "skip eDP-1-1" "desktop colour second login says it skips"
+  assert_contains "$OUT" "monitorHDMI-2/workspace0/rgba1" "desktop colour paints a new output"
+else
+  fail "desktop colour second dry-run exits 0"; echo "$OUT"
+fi
+# the done marker gabi98-ready waits for is written even when every output is skipped
+mkdir -p "$TMP/run-colour" "$TMP/xrbin"
+cat > "$TMP/xrbin/xrandr" <<'STUB'
+#!/bin/sh
+echo "eDP-1-1 connected primary 1366x768+0+0"
+STUB
+cat > "$TMP/xrbin/sleep" <<'STUB'
+#!/bin/sh
+echo "sleep $*" >> "$TMP_SLEEP_LOG"
+STUB
+chmod +x "$TMP/xrbin/xrandr" "$TMP/xrbin/sleep"
+cat > "$TMP/xrbin/xfconf-query" <<'STUB'
+#!/bin/sh
+echo "xfconf-query $*" >> "$XFCONF_LOG"
+exit 0
+STUB
+chmod +x "$TMP/xrbin/xfconf-query"
+export XFCONF_LOG="$TMP/xfconf.log" TMP_SLEEP_LOG="$TMP/sleep.log"
+: > "$XFCONF_LOG"
+PATH="$TMP/xrbin:$PATH" HOME="$TMP/home-colour" XDG_RUNTIME_DIR="$TMP/run-colour" bash "$COLOUR"
+if [ -e "$TMP/run-colour/gabi98-desktop-colour.done" ]; then pass "desktop colour writes its done marker when it skips"; else
+  fail "desktop colour done marker missing after a skip"
+fi
+assert_not_contains "$(cat "$XFCONF_LOG")" "--create" "desktop colour real run skips a painted output"
 
 # ---- (e) tools/write-usb.sh with a fake diskutil ----
 WU="$ROOT/tools/write-usb.sh"
@@ -302,6 +350,40 @@ if [ "$RC" -eq 2 ]; then pass "no external disk refused"; else
 fi
 assert_contains "$OUT" "refused: no external disk" "no-disk message"
 
+# test hooks are ignored without --dry-run: stubs on PATH (not hooks) stand in for
+# diskutil, xz and sudo so a regression could never touch a real disk
+mkdir -p "$TMP/realbin"
+cp "$TMP/fake-diskutil" "$TMP/realbin/diskutil"
+cat > "$TMP/hook-diskutil" <<'STUB'
+#!/bin/sh
+echo "hook diskutil $*" >> "$FAKE_DU_DIR/hook-used"; exit 1
+STUB
+cat > "$TMP/realbin/xz" <<'STUB'
+#!/bin/sh
+if [ "$1" = --robot ]; then printf 'totals\t1\t1\t10\t%s\n' 1048576; exit 0; fi
+echo "xz $*" >> "$FAKE_DU_DIR/unexpected"; exit 1
+STUB
+cat > "$TMP/realbin/sudo" <<'STUB'
+#!/bin/sh
+echo "sudo $*" >> "$FAKE_DU_DIR/unexpected"; exit 1
+STUB
+chmod +x "$TMP/realbin/diskutil" "$TMP/hook-diskutil" "$TMP/realbin/xz" "$TMP/realbin/sudo"
+: > "$TMP/real.img.xz"
+rm -f "$TMP/du-stick/unexpected" "$TMP/du-stick/hook-used"
+if OUT=$(PATH="$TMP/realbin:$PATH" FAKE_DU_DIR="$TMP/du-stick" GABI98_ANSWERS='disk4\nYES' \
+    GABI98_FAKE_IMG_SIZE=1 GABI98_FAKE_DISKUTIL="$TMP/hook-diskutil" \
+    bash "$WU" "$TMP/real.img.xz" < /dev/null 2>&1); then RC=0; else RC=$?; fi
+if [ "$RC" -eq 2 ]; then pass "write-usb without --dry-run ignores GABI98_ANSWERS (exit 2)"; else
+  fail "write-usb hooks without --dry-run exit $RC"; echo "$OUT"
+fi
+assert_contains "$OUT" "aborted" "write-usb without --dry-run aborts at the prompt"
+assert_contains "$OUT" "ignored without --dry-run" "write-usb warns about the ignored hooks"
+if [ ! -e "$TMP/du-stick/unexpected" ] && [ ! -e "$TMP/du-stick/hook-used" ]; then
+  pass "write-usb without --dry-run ran no mutator and no hook"
+else
+  fail "write-usb without --dry-run: $(cat "$TMP/du-stick/unexpected" "$TMP/du-stick/hook-used" 2>/dev/null)"
+fi
+
 # help, missing image
 if OUT=$(bash "$WU" -h 2>&1); then pass "write-usb -h exits 0"; else fail "write-usb -h"; fi
 assert_contains "$OUT" "Usage:" "write-usb usage line"
@@ -358,6 +440,25 @@ else
 fi
 assert_contains "$(cat "$GH_LOG")" "run list -R gabimansoure-coder/gabi98 --workflow build.yml --status success --limit 20" "download queries latest successful run"
 assert_contains "$(cat "$GH_LOG")" "run download 50705881598" "download fetches that run"
+# an older image in DEST is removed once the new one is verified
+mkdir -p "$TMP/dl5"
+printf 'old' > "$TMP/dl5/gabi98-2026-12-01.img.xz"
+printf 'old' > "$TMP/dl5/gabi98-2026-12-01.img.xz.sha256"
+printf 'keep' > "$TMP/dl5/notes.txt"
+if PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl5" >/dev/null 2>"$TMP/dl5.err"; then
+  if [ ! -e "$TMP/dl5/gabi98-2026-12-01.img.xz" ] && [ ! -e "$TMP/dl5/gabi98-2026-12-01.img.xz.sha256" ]; then
+    pass "download removes the older image and its checksum"
+  else
+    fail "download left the older image in DEST"
+  fi
+  if [ -f "$TMP/dl5/gabi98-2026-12-20.img.xz" ] && [ -f "$TMP/dl5/gabi98-2026-12-20.img.xz.sha256" ] && [ -f "$TMP/dl5/notes.txt" ]; then
+    pass "download keeps the new image, its checksum and other files"
+  else
+    fail "download removed too much: $(find "$TMP/dl5" -type f)"
+  fi
+else
+  fail "download with an older image exits 0"; cat "$TMP/dl5.err"
+fi
 if GH_NO_ART=1 PATH="$TMP/ghbin:$PATH" bash "$DL" "$TMP/dl4" >/dev/null 2>"$TMP/dl4.err"; then
   fail "download fails when no run has the image"
 else

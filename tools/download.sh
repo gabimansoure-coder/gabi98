@@ -39,5 +39,13 @@ for f in "$STAGE"/*.img.xz.sha256; do SUM=$f; done
 
 NAME=$(basename "$SUM" .sha256)
 for f in "$STAGE"/*; do mv -f "$f" "$DEST/"; done
+# Older images go, so the guide's gabi98-*.img.xz glob matches exactly one file.
+for f in "$DEST"/gabi98-*.img.xz "$DEST"/gabi98-*.img.xz.sha256; do
+  [ -e "$f" ] || continue
+  case "$(basename "$f")" in
+    "$NAME" | "$NAME.sha256") ;;
+    *) rm -f "$f"; echo "removed older $(basename "$f")" >&2 ;;
+  esac
+done
 echo "verified: $DEST/$NAME" >&2
 echo "$DEST/$NAME"

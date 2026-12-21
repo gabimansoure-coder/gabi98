@@ -411,8 +411,8 @@ main() {
   check_desktop
   if [ "$RESIZE" = 1 ]; then do_resize; fi
   if [ "$CRASH" = 1 ]; then do_crash; fi
-  # uefi-sb: the only mode whose session runs on a clean first boot (uefi --crash
-  # cuts boot 1 right after READY; boot 2's session follows a power cut).
+  # uefi-sb: a clean first-boot session on the Secure Boot path (uefi --crash cuts
+  # boot 1 right after READY, so its boot 2 session follows a power cut).
   if [ "$MODE" = uefi-sb ]; then do_window; fi
   do_shutdown
   log "PASS: $MODE"
